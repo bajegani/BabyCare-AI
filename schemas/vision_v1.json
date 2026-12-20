@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "properties": {
+    "class_schema": {
+      "enum": [
+        "babycare.vision.classes.v2.0"
+      ]
+    },
+    "image_size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65536
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "detections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "class_id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "class_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "obb": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 5,
+            "maxItems": 5
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "class_id",
+          "class_name",
+          "obb",
+          "confidence"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 64
+    }
+  },
+  "required": [
+    "class_schema",
+    "image_size",
+    "detections"
+  ],
+  "additionalProperties": false
+}

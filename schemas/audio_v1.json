@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "cry": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "whimper": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sobbing": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "cry",
+    "whimper",
+    "sobbing"
+  ],
+  "additionalProperties": false
+}

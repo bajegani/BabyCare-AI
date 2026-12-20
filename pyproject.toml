@@ -1,0 +1,15 @@
+[project]
+name = "babycare-ai"
+version = "0.1.0"
+description = "BabyCare-AI synthetic monitoring simulator"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+babycare = "babycare.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+babycare = ["dashboard/*.html"]

@@ -1,0 +1,98 @@
+# BabyCare-AI publication policy applies to public AND private repositories.
+# Never add personal/child media, recordings, datasets, trained weights or secrets.
+# Deny new files by default, including extensionless files and ALL case variants.
+# This covers images, video, audio, archives, notebooks, databases, logs,
+# model binaries, dataset exports and credentials without guessing suffixes.
+# Review new paths here explicitly. Never use git add -f to bypass this policy.
+# Git ignore rules cannot inspect content or remove already tracked files.
+
+*
+!*/
+!/.gitignore
+!/AGENTS.md
+!/CHANGELOG.md
+!/PLAN.md
+!/README.md
+!/pyproject.toml
+
+# Development source and tests. No arbitrary HTML exports or notebook outputs.
+!/src/babycare/*.py
+!/src/babycare/*/*.py
+!/src/babycare/dashboard/index.html
+!/tests/*/*.py
+!/tools/*/*.py
+!/research/annotation/*.py
+!/research/datasets/*.py
+!/research/evaluation/*.py
+!/research/training/*.py
+
+# Reviewed documentation locations. Keep runtime reports and local notes out.
+!/docs/architecture/*.md
+!/docs/decisions/*.md
+!/docs/protocols/*.md
+!/docs/research/*.md
+!/tools/environment/README.md
+!/third_party/README.md
+
+# Public simulation inputs and schema definitions only.
+# No wildcard exemptions for data, labels, model files or JSON credentials.
+!/configs/classes_v2.json
+!/configs/simulation.json
+!/schemas/audio_v1.json
+!/schemas/event_v1.json
+!/schemas/fusion_v1.json
+!/schemas/pose_v1.json
+!/schemas/speech_v1.json
+!/schemas/vision_v1.json
+
+# Empty layout markers only.
+!/.gitkeep
+!/configs/*/.gitkeep
+!/docs/*/.gitkeep
+!/research/*/.gitkeep
+!/runtime/logs/.gitkeep
+!/runtime/cache/.gitkeep
+!/runtime/reports/.gitkeep
+!/schemas/.gitkeep
+!/src/babycare/*/.gitkeep
+!/tests/*/.gitkeep
+!/tests/fixtures/synthetic/.gitkeep
+!/tools/*/.gitkeep
+
+# Exclude private and generated trees even where source globs would match.
+.aws/
+.agents/
+.codex/
+.ssh/
+.gnupg/
+.git-credentials
+.env
+.env.*
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+[Dd][Aa][Tt][Aa]/
+[Dd][Aa][Tt][Aa][Ss][Ee][Tt]/
+[Pp][Rr][Ii][Vv][Aa][Tt][Ee]/
+[Mm][Ee][Dd][Ii][Aa]/
+[Ww][Ee][Ii][Gg][Hh][Tt][Ss]/
+[Cc][Hh][Ee][Cc][Kk][Pp][Oo][Ii][Nn][Tt][Ss]/
+/[Dd][Aa][Tt][Aa][Ss][Ee][Tt][Ss]/
+/runs/
+/[Rr][Ee][Gg][Ii][Ss][Tt][Rr][Yy]/
+
+# Also reject credential-like names inside allowed source/doc paths.
+*[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll]*
+*[Ss][Ee][Cc][Rr][Ee][Tt]*
+*[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]*
+*[Tt][Oo][Kk][Ee][Nn]*
+*[Aa][Pp][Ii][_-][Kk][Ee][Yy]*
+*[Pp][Rr][Ii][Vv][Aa][Tt][Ee][_-][Kk][Ee][Yy]*
+[Ll][Oo][Cc][Aa][Ll].py
+*.[Ll][Oo][Cc][Aa][Ll].*

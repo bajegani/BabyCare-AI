@@ -1,0 +1,135 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "1.0.0"
+      ]
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "event_type": {
+      "enum": [
+        "vision.detection",
+        "pose.keypoints",
+        "audio.classification",
+        "speech.transcript",
+        "system.heartbeat"
+      ]
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "node_id": {
+          "enum": [
+            "local"
+          ]
+        },
+        "module": {
+          "enum": [
+            "vision",
+            "audio",
+            "speech",
+            "pose"
+          ]
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "node_id",
+        "module",
+        "model_id"
+      ],
+      "additionalProperties": false
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "capture_time_utc": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "monotonic_ns": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "worker_generation": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "is_mock": {
+      "type": "boolean",
+      "const": true
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "missing",
+        "stale",
+        "error",
+        "unsupported",
+        "disabled"
+      ]
+    },
+    "confidence": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "minItems": 0,
+      "maxItems": 16
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "session_id",
+    "source",
+    "timestamp_utc",
+    "capture_time_utc",
+    "monotonic_ns",
+    "sequence",
+    "is_mock",
+    "status",
+    "confidence",
+    "missing_fields",
+    "payload"
+  ],
+  "additionalProperties": false
+}

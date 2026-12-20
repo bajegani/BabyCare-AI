@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "is_mock": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "state",
+    "reason",
+    "is_mock"
+  ],
+  "additionalProperties": false
+}
