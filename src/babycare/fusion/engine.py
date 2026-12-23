@@ -3,7 +3,7 @@ from copy import deepcopy
 from types import MappingProxyType
 
 from babycare.core.config import CONFIDENCE_LIMITS, validate_config
-from babycare.core.events import seconds, utc, validate
+from babycare.core.events import InvalidEvent, milliseconds, seconds, utc, validate
 from babycare.fusion.state import Sensors
 from babycare.robotics.simulator import Simulator
 from babycare.simulation.generator import SESSION
@@ -13,23 +13,17 @@ from babycare.simulation.generator import SESSION
 JITTER_MS = 1
 
 
-def milliseconds(value):
-    """External clocks use nonnegative UTC seconds on the v1 millisecond grid."""
-    if type(value) not in (int, float) or not 0 <= value < 253402300800:
-        raise ValueError("invalid simulation clock")
-    result = round(value * 1000)
-    if result / 1000 != value:
-        raise ValueError("expected millisecond precision")
-    return result
-
-
 class Engine:
-    def __init__(self, config, log=None):
+    def __init__(self, config, log=None, *, required_log=False):
         # A caller changing thresholds mid-pair would invalidate continuity.
         self.config = MappingProxyType(validate_config(dict(config)))
         self.sensors = Sensors(self.config)
         self.robot = Simulator(self.config)
+        if required_log and not callable(log):
+            raise ValueError("mandatory sink missing")
         self.log = log
+        self.required_log = required_log
+        self.log_failures = 0
         self.timeline = deque(maxlen=12)
         self.window_ms = self.config["window_s"] * 1000
         self.whimpers = deque(maxlen=2)
@@ -103,12 +97,17 @@ class Engine:
             self.whimpers.popleft()
 
     def ingest(self, event, now, *, arrival=None):
-        captured = milliseconds(validate(event))
-        published = milliseconds(seconds(event["timestamp_utc"]))
-        received = milliseconds(now if arrival is None else arrival)
-        processed = milliseconds(now)
-        if event["session_id"] != SESSION or not published <= received <= processed:
-            raise ValueError("invalid session or time")
+        try:
+            captured = milliseconds(validate(event))
+            published = milliseconds(seconds(event["timestamp_utc"]))
+            received = milliseconds(now if arrival is None else arrival)
+            processed = milliseconds(now)
+            if event["session_id"] != SESSION or not published <= received <= processed:
+                raise ValueError("invalid session or time")
+            if processed < self.now_ms:
+                raise ValueError("clock reversal")
+        except (ValueError, RecursionError, OverflowError) as exc:
+            raise InvalidEvent("invalid event or time") from exc
         self._advance(processed)
         outcome = self.sensors.update(deepcopy(event), captured, published, processed)
         if outcome != "accepted":
@@ -139,8 +138,14 @@ class Engine:
 
     def _record(self, record):
         self.timeline.append(record)
-        if self.log:
-            self.log(record.copy())
+        if self.log is not None:
+            try:
+                self.log(record.copy())
+            except Exception:
+                # A diagnostic failure cannot undo the decision. Retain no payload.
+                self.log_failures = min(self.log_failures+1, 2**31-1)
+                if self.required_log:
+                    raise RuntimeError("required evidence unavailable") from None
 
     def _evidence(self, health):
         """Only fresh observations can supply evidence. Health stays independent."""

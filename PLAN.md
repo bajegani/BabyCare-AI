@@ -1,4 +1,20 @@
-# نقشه راه علمی و مهندسی BabyCare-AI
+# Simulation roadmap
+
+## Current scope
+
+The earlier private checkpoint covers C3-C. This source candidate adds bounded delivery, a two-view dashboard, a fixed synthetic benchmark, paced validation and the [corrective work](docs/decisions/0012-corrective-engineering.md). Review the [preparation decision](docs/decisions/0013-release-candidate.md) before considering any update.
+
+1. Complete local review of reproducibility, privacy, contributor rights and notices. Obtain explicit owner decisions on licensing and any Git operation.
+2. Maintain [wheel resource tests](docs/decisions/0014-installed-resources.md). Investigate log retention, delayed storage and busy-host behavior in a separately authorized phase.
+3. Design independent scenario families and controlled ablations. External annotated evaluation and real-input adapters require separate privacy and scientific approval.
+
+No physical integration, hosted CI activation, deployment or competition submission is part of this plan.
+
+## Earlier milestones
+
+The following sanitized historical roadmap retains the scope and approval state at each milestone.
+
+### نقشه راه علمی و مهندسی BabyCare-AI
 
 فازهای ۰۰ تا ۰۲ به شناسایی، ممیزی و طراحی اختصاص داشتند. مبنا، بخش‌های ۸ تا ۲۳ گزارش فاز ۰۲ است. جدول‌ها معیار پذیرش را بیان می‌کنند. نتایج واقعی در بخش وضعیت آمده‌اند.
 

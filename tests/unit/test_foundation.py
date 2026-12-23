@@ -2,7 +2,8 @@ import json
 import unittest
 from babycare.core.config import load
 from babycare.core.events import validate_shape
-from babycare.vision.classes import NAMES, SCHEMA, canonical, legacy_status
+from babycare.vision.classes import NAMES, SCHEMA, canonical, parse_manifest
+from babycare.vision import legacy_v1
 
 
 def synthetic_records():
@@ -43,11 +44,11 @@ class Foundation(unittest.TestCase):
         for i in range(8):
             self.assertEqual(canonical(i), i)
             if i < 5:
-                self.assertEqual(canonical(i, 5), i)
+                self.assertEqual(legacy_v1.canonical(i, 5), i)
             else:
-                self.assertEqual(legacy_status(i), "unsupported")
+                self.assertEqual(legacy_v1.legacy_status(i), "unsupported")
                 with self.assertRaises(ValueError):
-                    canonical(i, 5)
+                    legacy_v1.canonical(i, 5)
         for i, count in [(0, 7), (8, 8), (True, 5), (-1, 5)]:
             with self.assertRaises(ValueError):
                 canonical(i, count)
@@ -73,3 +74,34 @@ class Foundation(unittest.TestCase):
                 records = synthetic_records()
                 records[-1][field] = value
                 validate_synthetic_lineage(records)
+
+    def test_manifests(self):
+        # Exercise file discovery and JSON parsing with a private temporary fixture.
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory(dir="runtime/cache") as folder:
+            for row in synthetic_records():
+                (Path(folder)/(row["model_id"]+".json")).write_text(json.dumps(row))
+            models = [json.loads(p.read_text()) for p in Path(folder).glob("mock-*.json")]
+        self.assertEqual(len(models), 3)
+        self.assertEqual({m["model_id"] for m in models}, {"mock-left", "mock-right", "mock-child"})
+        for m in models:
+            self.assertEqual(m["class_schema"], SCHEMA)
+            self.assertEqual(m["verification_status"], "metadata_only")
+            self.assertIsNone(m["obb_map50_95"])
+            self.assertIsNone(m["checkpoint_sha256"])
+            if m["model_id"] == "mock-child":
+                self.assertEqual(m["parent_model"], "mock-right")
+
+    def test_strict_separate_manifests(self):
+        manifest = dict(schema=SCHEMA, classes=list(NAMES))
+        self.assertEqual(parse_manifest(json.dumps(manifest)), NAMES)
+        for bad in (dict(manifest, schema="old"), dict(manifest, classes=list(reversed(NAMES))),
+                    dict(manifest, classes=list(NAMES[:5])), dict(manifest, legacy_v1=[False, 1, 2, 3, 4])):
+            with self.assertRaises(ValueError):
+                parse_manifest(json.dumps(bad))
+        for value in (True, -1, 5, 1.0, None):
+            with self.assertRaises(ValueError):
+                legacy_v1.canonical(value)
+        with self.assertRaises(ValueError):
+            canonical(0, 5)

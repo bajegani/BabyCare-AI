@@ -48,8 +48,8 @@ The owner excluded historical model records (R6). Dev retains its local records 
 
 ### Commit identity
 
-The gate currently has no approved address. It blocks every commit until the owner approves an exact GitHub noreply identity. An unborn branch can pass a content audit because it has no commit metadata. That result grants no identity approval.
+At Git-01B3 there was no approved address. The owner subsequently approved an exact GitHub noreply identity for the first checkpoint. The scanner preserves that digest for both author and committer. An unborn branch can pass a content audit because it has no commit metadata. That result grants no identity approval.
 
-After separate approval, a reviewed change can pin the SHA-256 of the UTF-8 bytes of `Name <address>` with one space and no trailing newline. The name must match the project author exactly. Both author and committer must match that same digest and the restricted GitHub noreply format. Approval is case-sensitive. No Git setting, environment variable or command argument can supply it. A digest checks equality only. It cannot prove who made a commit or keep the address private once committed.
+The approved scanner pins the SHA-256 of the UTF-8 bytes of `Name <address>` with one space and no trailing newline. The name must match the project author exactly. Both author and committer must match that same digest and the restricted GitHub noreply format. Approval is case-sensitive. No Git setting, environment variable or command argument can supply it. A digest checks equality only. It cannot prove who made a commit or keep the address private once committed.
 
 Only standard unsigned commit headers with a tree, optional parents, one author and one committer qualify. Missing, duplicate, reordered or extra headers block inspection of that commit as approved. Emails in files, messages and annotated tags remain prohibited, including the approved address. Other privacy checks still apply to the entire object. Recheck the index before committing and all reachable history before any authorized transfer.

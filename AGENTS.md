@@ -4,7 +4,7 @@ Treat node-a and node-b as two Linux hosts for one project. Read PLAN.md and the
 
 ## Preserve the research
 
-- Work only in BabyCare-AI-Dev. Keep the historical BabyCare-AI and BabyCare-Remote trees (including SSHFS) read-only. Never sync, clean, rename or patch historical assets.
+- Work only in the checkout and phase authorized by the owner. This sanitized tree must run independently of research storage. Keep the historical BabyCare-AI and BabyCare-Remote trees (including SSHFS) read-only. Never sync, clean, rename or patch historical assets.
 - Preserve original code, libraries, runs, weights and datasets in place. Review provenance, license and dependencies before authorized reuse. Record the source host, version, parent run, class schema, split and verification status. Use null for unknown measurements. Never select weights by modification time.
 - Label evidence Verified, Experimental or Unknown. Distinguish metadata, execution and evaluation. Report historical HBB separately from OBB. Require independent group splits and human-reviewed labels for scientific claims.
 - Require explicit approval for private data access, model execution, downloads, training, dependency or environment changes, device tests and inter-host networking. Reuse existing compatible interpreters per worker. Keep the simulation core standard-library only.
@@ -27,3 +27,9 @@ Treat node-a and node-b as two Linux hosts for one project. Read PLAN.md and the
 ## Change review
 
 Keep main testable. Use focused branches when Git work is authorized. Obtain approval before committing, creating remotes or publishing. Update tests, CHANGELOG.md and docs/decisions for relevant changes. Review git status including untracked files and report checks, limitations and pending approvals.
+
+## Source candidate review
+
+Run the [local gates](docs/architecture/automation.md) from a complete checkout. Keep proposed automation inactive. Document per-file origins, AI assistance where known and any adaptations with their revisions and notices. Maintain deterministic scientific definitions and full reporting of abstention. Validate the candidate independently. Require separate approval for every distribution boundary.
+
+Use the [contribution checklist](docs/architecture/contribution.md) and [wheel checks](docs/architecture/installation.md) for packaging revisions. Inspect the distribution separately from source. Keep builds, logs and submission drafts outside the proposed Git inventory.

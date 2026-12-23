@@ -1,6 +1,10 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "babycare-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "BabyCare-AI synthetic monitoring simulator"
 requires-python = ">=3.11"
 dependencies = []
@@ -8,8 +12,23 @@ dependencies = []
 [project.scripts]
 babycare = "babycare.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+include-package-data = false
+packages = [
+    "babycare", "babycare.benchmark", "babycare.core", "babycare.dashboard",
+    "babycare.fusion", "babycare.robotics", "babycare.safety", "babycare.simulation",
+    "babycare.transport", "babycare.vision", "babycare.configs", "babycare.schemas",
+]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"babycare.configs" = "configs"
+"babycare.schemas" = "schemas"
 
 [tool.setuptools.package-data]
-babycare = ["dashboard/*.html"]
+"babycare.dashboard" = ["index.html"]
+"babycare.configs" = ["classes_v2.json", "simulation.json"]
+"babycare.schemas" = [
+    "audio_v1.json", "event_v1.json", "fusion_v1.json",
+    "pose_v1.json", "speech_v1.json", "vision_v1.json",
+]

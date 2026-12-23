@@ -62,7 +62,14 @@ SCENARIOS = [
 
 class Decisions(unittest.TestCase):
     def test_scenarios(self):
-        self.assertGreaterEqual(len(SCENARIOS), 30)
+        self.assertEqual(sorted(row[0] for row in SCENARIOS), """
+            absent audio_expired audio_fresh below_cry below_sob below_whimper confirm
+            cry_boundary cry_priority cry_without_vision disabled_audio expired_alert hidden_cry
+            hidden_whimper interrupted late_confirmation missing_audio missing_vision normal
+            only_audio only_pose only_vision pose_speech_only recover sensor_loss
+            silence_after_cry skipped_window sob_boundary sob_missing_vision speech_command
+            stale_status stale_vision_cry startup unsupported_audio visible_whimper
+            vision_expired vision_fresh worker_failure""".split())
         for name, events, tick, expected in SCENARIOS:
             with self.subTest(scenario=name):
                 engine = Engine(load())

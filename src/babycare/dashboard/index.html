@@ -1,151 +1,399 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8">
+<html lang="en">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'">
 <title>BabyCare-AI · Simulation only</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#172e3c;font:15px system-ui}
-header{position:sticky;top:0;background:#112e3c;color:white;z-index:1}
-nav,main{max-width:1080px;margin:auto;padding:18px 22px}
-nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-nav strong{font-size:20px;letter-spacing:-.5px}mark{font:bold 12px monospace;letter-spacing:1px;color:#422e0b;background:#ffda82;padding:7px 12px;border-radius:6px}
-h1{font-size:clamp(23px,4vw,32px);letter-spacing:-1px;margin:6px 0}
-h2,label{font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase;color:#506874;margin:0}
-p{margin:7px 0;color:#526773}section{display:grid;grid-template-columns:1.13fr 1fr;gap:16px;margin:18px 0}
-article{background:white;border:1px solid #dbe5e6;border-radius:16px;padding:20px;min-width:0}
-canvas{display:block;width:100%;margin:16px 0;border-radius:10px;background:#102e3d}
-b{font-size:14px;color:#007869}.warn{color:#b74a21}
-#bars>div{margin:15px 0}progress{width:100%;height:12px;accent-color:#078d85}
-hr{border:none;border-top:1px solid #dee8e9;margin:17px 0}
-button{color:white;background:#126e70;border:none;border-radius:8px;padding:10px 16px;cursor:pointer}
-input{flex:1;min-width:100px;accent-color:#126e70}
-#events{max-height:245px;overflow:auto}#events div{padding:10px 0;border-bottom:1px solid #edf1f1;font:13px monospace;line-height:1.6}
-#events span{color:#11746f;display:inline-block;width:75px}
-small{font:13px monospace}#reason{min-height:22px}
-#workers{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:12px 0}
-#workers div{padding:12px;background:#f1f5f5;border-radius:10px}
-#workers small{display:block;line-height:1.6}#workers b{display:block;margin-bottom:5px}
-@media(max-width:720px){section{grid-template-columns:1fr}nav,main{padding:12px}article{padding:15px}mark{font-size:10px}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f2f6f8;color:#162e44;font:16px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:#112e43;color:white;position:sticky;top:0;z-index:1}
+.wrap,main{max-width:1152px;margin:auto;padding:14px clamp(14px,3vw,36px)}
+.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+strong{font-size:19px;letter-spacing:-.5px}
+mark,.tag,h3{font:bold 12px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+mark{padding:5px 10px;color:#413008;background:#ffe1a0;border-radius:6px}
+nav{margin:8px 0 18px}
+.switch{display:flex;padding:4px;background:#dfe9ef;border-radius:12px}
+button{cursor:pointer;background:#126961;color:white;font:600 15px system-ui;min-height:44px;border:0;border-radius:9px;padding:9px 16px}
+button[aria-pressed=false]{color:#324c61;background:transparent}
+:focus-visible{outline:3px solid #8752d5;outline-offset:3px}
+input{flex:1;min-width:84px;accent-color:#126961;height:36px}
+#controls{margin-bottom:14px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,4vw,34px);letter-spacing:-.7px;line-height:1.25;margin:7px 0}
+h2{font-size:19px;margin-bottom:10px}
+h3,.tag{color:#416178}
+p,small{color:#496176;margin-top:5px}
+small{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+article,.hero{background:white;border-radius:16px;border:1px solid #d6e2e9;padding:20px;min-width:0}
+.hero{background:#e1f3ed;border-left:5px solid #147569}
+.hero.warn{background:#fff3dc;border-left-color:#a25b09}
+.warn{color:#88420a}
+b{display:block;color:#086559;font-size:17px;margin:6px 0}
+.line{border-top:1px solid #e0e9ed;padding:10px 0}
+.line:first-child{border:0}
+.metric{display:flex;justify-content:space-between;gap:10px}
+.metric span:last-child{font:600 14px/1.7 monospace;text-align:right}
+canvas{display:block;width:100%;margin:12px 0;background:#112e43;border-radius:10px}
+meter{display:block;width:100%;height:18px;accent-color:#126961}
+.scroll{max-height:24rem;overflow:auto;scrollbar-gutter:stable}
+footer{padding:16px 0 32px;font-size:14px;color:#41596b}
+#connection{font-size:14px;font-weight:600}
+header .warn{color:#ffdb9b}
+@media(max-width:940px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.grid{grid-template-columns:minmax(0,1fr);gap:10px}article,.hero{padding:15px}
+header .row{gap:6px}mark{font-size:11px}button{padding:8px 12px}.switch{width:100%}.switch button{flex:1}}
 </style>
-<header><nav><strong>BabyCare-AI</strong><mark>SIMULATION ONLY</mark></nav></header>
+<header><div class="wrap row"><strong>BabyCare-AI</strong><mark>SIMULATION ONLY</mark>
+<span id="connection" role="status">Waiting for data</span></div></header>
 <main>
-<div class="row"><label id="mode">Synthetic monitoring</label><small id="clock"></small></div>
-<h1 id="decision">Waiting for events</h1><p id="reason" aria-live="polite"></p>
-<div class="row" id="controls" hidden><button id="play">Pause</button><input id="seek" aria-label="Replay second" type="range" min="0" max="119" value="0"><small id="elapsed"></small></div>
-<section>
-<article><div class="row"><h2>Vision · synthetic OBB</h2><b id="vision"></b></div>
-<canvas width="640" height="480" id="scene" aria-label="Oriented box and pose points on a synthetic grid"></canvas>
-<div class="row"><b id="baby"></b><small id="pose"></small></div>
-<p id="visionLimits"></p></article>
-<article><div class="row"><h2>Audio · <span id="window"></span> s windows</h2><b id="audio"></b></div>
-<b id="audioEvidence"></b>
-<div id="bars"></div>
-<p>Score threshold <span id="threshold"></span> · Minimum event confidence <span id="audioLimit"></span></p>
-<p>All thresholds are experimental and uncalibrated.</p><hr>
-<div class="row"><h2>Speech / ASR</h2><b id="speech"></b></div><p>Informational events only</p><hr>
-<div class="row"><h2>Sensor health</h2><b id="health"></b></div><hr>
-<div class="row"><h2>Robot simulator</h2><b id="robot"></b></div>
-<p>Safety · Physical actuation blocked</p>
-</article></section>
-<article><div class="row"><h2>Simulated workers</h2><small id="timeout"></small></div>
-<div id="workers"></div><p>Link shows simulated connectivity. Contact can continue while observations expire.</p></article>
-<br>
-<article><div class="row"><h2>Decision timeline</h2><small id="count"></small></div><div id="events"></div></article>
+<nav aria-label="Dashboard view">
+<div class="switch">
+<button aria-pressed="true" aria-controls="care" id="careButton">Caregiver</button>
+<button aria-pressed="false" aria-controls="engineering" id="engineeringButton">Engineering</button>
+</div>
+<span id="clock" class="tag"></span>
+</nav>
+<div class="row" id="controls" hidden><button id="play">Pause</button>
+<input id="seek" aria-label="Replay second" type="range" min="0" value="0"><small id="elapsed"></small></div>
+<div id="content" hidden>
+<div class="hero" id="summary">
+<div class="tag">Synthetic monitoring · System status</div>
+<h1 id="health"></h1><p id="notice"></p>
+</div>
+<section id="care" aria-label="Caregiver view">
+<div class="grid cards" id="sources"></div>
+<div class="grid">
+<article><h2>Current simulation alert</h2><div role="status" id="alert"></div>
+<p id="reason"></p><small>Missing observations cannot establish safety.</small></article>
+<article><h2>Latest simulated event</h2><div id="latest"></div></article>
+<article><h2>Alert history</h2><small>Recent changes · synthetic UTC · newest first</small>
+<div id="alerts" class="scroll" tabindex="0" role="region" aria-label="Recent alert transitions"></div></article>
+<article><h2>Simulated robot</h2><b id="robot"></b>
+<p>Physical movement blocked. A simulated lullaby only runs a timer. No sound plays.</p></article>
+</div>
+</section>
+<section id="engineering" aria-label="Engineering view" hidden>
+<div class="grid">
+<article><h2>Vision &amp; pose</h2><div id="vision"></div>
+<canvas width="640" height="480" id="scene" role="img" aria-label="Synthetic oriented boxes and aligned pose points"></canvas>
+<small>640 × 480 synthetic grid · dashed weak Baby box · dots show aligned pose</small>
+<div id="geometry"></div></article>
+<article><h2>Audio &amp; speech</h2><div id="audio"></div><div id="bars"></div>
+<div id="speech"></div><p>Speech is informational only and cannot authorize actions. Text discarded.</p>
+<small>All scores are raw and uncalibrated. Thresholds are experimental.</small></article>
+<article><h2>Temporal fusion</h2><div id="fusion"></div></article>
+<article><h2>Simulation safety</h2><div id="safety"></div>
+<p>Simulator backend only. Physical movement blocked by policy. Autonomous motion, real playback and external connections disabled.</p></article>
+</div>
+<h2>Worker lifecycle</h2><p id="timeout"></p><div class="grid cards" id="workers"></div>
+<div class="grid">
+<article><h2>Loopback transport</h2><p>Cumulative session counts · verified client ACKs include negative replies.</p><div id="transport"></div></article>
+<article><h2>Process performance</h2><p>Latest live sample · CPU over previous interval, relative to one core.</p><div id="performance"></div></article>
+</div>
+<article><div class="row"><h2>Decision timeline</h2><span class="tag" id="count"></span></div>
+<small>Last 12 accepted records · newest first · synthetic UTC</small>
+<div id="events" class="scroll" tabindex="0" role="region" aria-label="Decision timeline"></div></article>
+</section>
+</div>
+<footer>Synthetic research demonstration only. No clinical validation. Do not use for supervision or medical decisions. Physical movement blocked.</footer>
 </main>
 <script>
-const frames=/*DATA*/null, el=id=>document.getElementById(id);
-let tick=0, playing=true;
-const write=(id,value)=>el(id).textContent=value;
-function status(id,value,warning){
-  write(id,value); el(id).className=warning?'warn':'';
+'use strict';
+const frames=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const names={vision:'Baby detection',audio:'Audio',pose:'Pose',speech:'Speech'};
+const sources=Object.keys(names);
+const labels={supported:'Supported',uncertain:'Uncertain',stale:'Stale',unavailable:'Unavailable',no_detection:'No detection'};
+const words=value=>value.replaceAll('_',' ').toLowerCase();
+const time=stamp=>stamp.slice(11,-1);
+const number=(v,unit='')=>Number.isFinite(v)?v+unit:'Not measured';
+const age=v=>Number.isFinite(v)?v/1000+' s':'Unavailable';
+const link=v=>v===true?'up':v===false?'down':'unknown';
+function node(tag,text,cls=''){
+  const item=document.createElement(tag);
+  item.textContent=text;
+  item.className=cls;
+  return item;
 }
-function renderWorkers(s){
-  write('timeout','Experimental timeout · '+s.worker_timeout_s+' s');
-  const root=el('workers');
-  root.replaceChildren();
-  const age=ms=>ms===null?'—':(ms/1000)+' s';
-  for(const [name,w] of Object.entries(s.workers)){
-    const card=document.createElement('div');
-    const title=document.createElement('b');
-    title.textContent=name.toUpperCase()+' · '+w.state.replaceAll('_',' ');
-    if(w.state!=='running'||w.freshness!=='fresh') title.className='warn';
-    card.append(title);
-    const line=value=>{const row=document.createElement('small');row.textContent=value;card.append(row)};
-    const link=w.connected===null?'unknown':w.connected?'up':'down';
-    const live=w.alive===null?'unknown':w.alive?'yes':'no';
-    line('Link '+link+' · Live '+live);
-    line('Contact age '+age(w.contact_age_ms));
-    line('Heartbeat age '+age(w.heartbeat_age_ms));
-    line('Observation '+w.freshness);
-    line('Generation '+w.generation);
-    if(w.attempt) line('Attempt '+w.attempt+'/'+w.max_attempts);
-    if(w.deadline_in_ms!==null){
-      const label=w.state==='backoff'?'Retry in ':w.attempt?'Startup limit in ':'Timeout in ';
-      line(label+age(w.deadline_in_ms));
-    }
-    root.append(card);
-  }
+function list(id,rows,empty='Unavailable'){
+  el(id).replaceChildren(...(rows.length?rows:[node('p',empty)]));
 }
-function render(s){
-  renderWorkers(s);
-  write('threshold',s.threshold); write('window',s.window_s);
-  write('clock',s.clock.slice(11,19)+' UTC · synthetic');
-  status('decision',s.state.replaceAll('_',' '),['ATTENTION_REQUIRED','EVIDENCE_UNCERTAIN'].includes(s.state));
-  write('reason',s.reason);
-  for(const [id,value] of Object.entries(s.health)) status(id,(id==='pose'?'Pose · ':'')+value.toUpperCase(),value!=='ok');
-  status('health',s.degraded?'Degraded':'All available',s.degraded);
-  write('robot',s.robot.replaceAll('_',' '));
+function metrics(id,items){
+  list(id,Object.entries(items).map(([key,value])=>{
+    const line=node('div','','line metric');
+    line.append(node('span',key),node('span',value));
+    return line;
+  }));
+}
+function observation(s,key){
+  if(s.health[key]!=='ok') return s.health[key]==='stale'?'Stale':'Unavailable';
+  if(key==='speech') return 'Received · informational';
+  if(key==='pose') return 'Received';
+  return labels[s.evidence[key]];
+}
+function audioText(s){
+  if(s.evidence.audio!=='supported') return '';
+  const hits=Object.keys(s.audio).filter(k=>s.audio[k]>=s.threshold);
+  return hits.length?hits.join(', '):'No score reached the threshold';
+}
+function caregiver(s){
+  list('sources',sources.map(key=>{
+    const w=s.workers[key], card=node('article','');
+    card.append(node('h3',names[key]),node('b',observation(s,key),
+      s.health[key]!=='ok'||s.evidence[key]==='uncertain'?'warn':''));
+    if(key==='audio') card.append(node('p',audioText(s)));
+    if(key==='speech'&&s.health[key]!=='ok') card.append(node('p','Informational only'));
+    card.append(node('small','Observation age · '+age(s.observations[key]?.age_ms)),
+                node('small','Worker · '+words(w.state)));
+    return card;
+  }));
+  const active=s.state==='ATTENTION_REQUIRED';
+  const message=active?'Audio alert · '+audioText(s):
+    s.state==='DATA_STALE'?'Stale monitoring · alert status unknown':
+    ['AUDIO_UNAVAILABLE','SENSOR_DEGRADED'].includes(s.state)?'Monitoring unavailable · alert status unknown':
+    s.state==='EVIDENCE_UNCERTAIN'?'Insufficient evidence · alert status unknown':'No active audio alert';
+  if(el('alert').textContent!==message) el('alert').textContent=message;
+  el('alert').className=active?'warn':'';
+  el('reason').textContent=s.reason;
+  const last=s.timeline.at(-1);
+  list('latest',last?[node('b',names[last.source]+' · '+(last.status==='ok'?'received':last.status)),node('p',time(last.processed_utc)+' UTC · '+last.reason)]:[]);
+  list('alerts',s.alerts.slice(-12).reverse().map(r=>node('div',
+    time(r.clock)+' · '+(r.active?'Alert started':'Alert ended')+' · '+r.reason,'line')),
+    'No alert changes recorded');
+  el('robot').textContent=words(s.robot);
+}
+function workers(s){
+  el('timeout').textContent='Experimental timeout '+s.worker_timeout_s+' s · Contact may continue after observations expire.';
+  list('workers',sources.map(key=>{
+    const w=s.workers[key], card=node('article','');
+    const deadline=w.state==='backoff'?'Retry':w.attempt?'Startup limit':'Timeout';
+    card.append(node('h3',key),node('b',words(w.state),w.state==='running'?'':'warn'));
+    for(const text of ['Link '+link(w.connected)+' · live '+link(w.alive),
+      'Contact age '+age(w.contact_age_ms),'Heartbeat age '+age(w.heartbeat_age_ms),
+      'Observation '+w.freshness+' · '+age(s.observations[key]?.age_ms),
+      'Generation '+w.generation,'Attempt '+w.attempt+' / '+w.max_attempts,
+      deadline+' in '+age(w.deadline_in_ms)]) card.append(node('small',text));
+    return card;
+  }));
+}
+function fit([w,h]){
+  const scale=Math.min(640/w,480/h);
+  return [(640-w*scale)/2,(480-h*scale)/2,scale];
+}
+function vision(s){
   const limits=s.confidence_thresholds;
-  const labels={supported:'Baby visible',uncertain:'Baby visibility uncertain',no_detection:'No Baby box',
-                unavailable:'Visibility unavailable',stale:'Vision expired'};
-  status('baby',labels[s.evidence.vision],s.evidence.vision==='uncertain');
-  write('visionLimits','Minimum confidence · Vision event '+limits.min_vision_confidence+' · Baby box '+limits.min_baby_confidence);
-  status('audioEvidence','Audio evidence · '+s.evidence.audio,s.evidence.audio!=='supported');
-  write('audioLimit',limits.min_audio_confidence);
+  list('vision',[node('b',observation(s,'vision')+' · '+age(s.observations.vision?.age_ms)),
+    node('small','Event score '+number(s.observations.vision?.confidence)+' · minimum '+limits.min_vision_confidence+
+      ' · Baby minimum '+limits.min_baby_confidence)]);
   const ctx=el('scene').getContext('2d');
-  ctx.clearRect(0,0,640,480);ctx.fillStyle='#305365';
-  for(let i=0;i<640;i+=32)for(let j=0;j<480;j+=32)ctx.fillRect(i,j,2,2);
+  ctx.clearRect(0,0,640,480);
+  ctx.fillStyle='#456276';
+  for(let x=0;x<640;x+=32) for(let y=0;y<480;y+=32) ctx.fillRect(x,y,2,2);
+  const [dx,dy,scale]=fit(s.image_size??[640,480]);
+  ctx.save();ctx.translate(dx,dy);ctx.scale(scale,scale);
+  const rows=[];
   for(const d of s.detections){
     const [x,y,l,w,a]=d.obb;
-    const weak=d.class_id===0 && (!s.visible || d.confidence<limits.min_baby_confidence);
-    ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.strokeStyle=weak?'#ffda82':'#52e8ce';ctx.lineWidth=3;
-    if(weak)ctx.setLineDash([6,4]);
-    ctx.strokeRect(-l/2,-w/2,l,w);ctx.fillStyle=ctx.strokeStyle;ctx.font='18px monospace';
+    const weak=d.class_id===0&&(!s.visible||d.confidence<limits.min_baby_confidence);
+    ctx.save();ctx.translate(x,y);ctx.rotate(-a);
+    ctx.strokeStyle=weak?'#ffda82':'#52e8ce';ctx.lineWidth=3;
+    if(weak) ctx.setLineDash([6,4]);
+    ctx.strokeRect(-l/2,-w/2,l,w);
+    ctx.fillStyle=ctx.strokeStyle;ctx.font='20px monospace';
     ctx.fillText(d.class_name+' '+d.confidence,-l/2,-w/2-12);ctx.restore();
+    rows.push(node('small',d.class_name+' · '+d.confidence+' · center ('+x.toFixed(1)+', '+y.toFixed(1)+
+      ') · '+l+' × '+w+' px · '+a.toFixed(3)+' rad CCW'));
   }
   ctx.fillStyle='#ffda82';
   for(const p of s.points){ctx.beginPath();ctx.arc(p.x,p.y,6,0,2*Math.PI);ctx.fill()}
-  el('bars').replaceChildren();
-  for(const key of ['cry','whimper','sobbing']){
-    const v=s.audio[key], row=document.createElement('div'), bar=document.createElement('progress');
-    row.textContent=key.toUpperCase()+'   '+(v===undefined?'—':v.toFixed(2));
-    bar.value=v??0;bar.setAttribute('aria-label',key);row.append(bar);el('bars').append(row);
-  }
-  write('count',s.count+' mock events');
-  el('events').replaceChildren();
-  for(const r of [...s.timeline].reverse()){
-    const line=document.createElement('div'), tag=document.createElement('span');
-    tag.textContent=r.source;line.append(r.received_utc.slice(11,19)+'   ',tag,r.state+' · '+r.reason);
-    el('events').append(line);
-  }
+  ctx.restore();
+  rows.push(node('p','Pose · '+observation(s,'pose')+' · '+s.points.length+' aligned points'));
+  list('geometry',rows);
 }
+function engineering(s){
+  vision(s);workers(s);
+  list('audio',[node('b',observation(s,'audio')+' · '+age(s.observations.audio?.age_ms)),
+    node('small','Event score '+number(s.observations.audio?.confidence)+' · minimum '+
+      s.confidence_thresholds.min_audio_confidence+' · score threshold '+s.threshold)]);
+  list('bars',['cry','sobbing','whimper'].map(key=>{
+    const score=s.audio[key],row=node('div',key+' · '+number(score),'line');
+    if(Number.isFinite(score)){
+      const bar=document.createElement('meter');
+      bar.value=score;bar.setAttribute('aria-label',key+' raw score');row.append(bar);
+    }
+    return row;
+  }));
+  list('speech',[node('b','Speech · '+observation(s,'speech')),node('small','Event score '+number(s.observations.speech?.confidence))]);
+  const delta=s.observations.audio?.age_ms-s.observations.vision?.age_ms;
+  list('fusion',[node('b',s.state),node('p',s.reason),
+    node('small','Vision '+s.evidence.vision+' · audio '+s.evidence.audio),
+    node('small','Latest vision capture minus audio capture · '+number(delta,' ms')),
+    node('small','Whimper confirmation requires two supported windows spaced '+s.window_s+' s ± 1 ms with continuous Baby evidence.')]);
+  list('safety',[node('b',s.robot),node('p','Mock lullaby requests emitted in timeline · '+s.timeline.filter(r=>r.request_emitted).length)]);
+  const t=s.transport||{},p=s.performance||{};
+  metrics('transport',{'Client socket · sampled':typeof t.client_open==='boolean'?(t.client_open?'Open':'Closed'):'Not measured',
+    'Connected peers · sampled':number(t.peers),'Accepted incl. heartbeat':number(t.accepted),
+    'Rejected incl. duplicates':number(t.rejected),'Duplicates suppressed':number(t.duplicates),
+    Retries:number(t.retries),Acknowledgements:number(t.acknowledgements),'Uncertain delivery':number(t.uncertain)});
+  metrics('performance',{'Diagnostic failures':s.log_failures,'Last engine ingest':number(p.admission_ms,' ms'),'Last TCP send → ACK (incl. retries)':number(p.send_ms,' ms'),
+    'Current RSS':number(p.rss_kib,' KiB'),CPU:number(p.cpu_percent,'%'),Threads:number(p.threads),
+    'File descriptors':number(p.fds),'Socket descriptors':number(p.sockets)});
+  el('count').textContent=s.count+' mock records';
+  list('events',s.timeline.slice(-12).reverse().map(r=>{
+    const line=node('div','','line');
+    line.append(node('b',r.source+' · '+r.state+(r.request_emitted?' · mock request emitted':'')),
+      node('p',r.reason+' · event score '+number(r.confidence)),
+      node('small','Capture '+time(r.capture_time_utc)+' · publication '+time(r.timestamp_utc)+
+        ' · arrival '+time(r.received_utc)+' · processing '+time(r.processed_utc)));
+    return line;
+  }));
+}
+const integer=x=>Number.isSafeInteger(x)&&x>=0;
+const score=x=>Number.isFinite(x)&&x>=0&&x<=1;
+const stamp=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+const bounded=(a,max)=>Array.isArray(a)&&a.length<=max;
+const states=['DATA_STALE','AUDIO_UNAVAILABLE','EVIDENCE_UNCERTAIN','ATTENTION_REQUIRED',
+  'SENSOR_DEGRADED','SIMULATED_LULLABY_REQUEST','WHIMPER_CANDIDATE','MONITORING'];
+function validSource(s,k){
+  const w=s.workers[k],obs=s.observations[k],ttl=s.ttl_ms[k];
+  if(!['unseen','starting','recovering','running','degraded','timed_out','disconnected','backoff','exhausted'].includes(w.state)||
+    ![w.connected,w.alive].every(v=>v===null||typeof v==='boolean')||
+    ![w.contact_age_ms,w.heartbeat_age_ms,w.deadline_in_ms].every(v=>v===null||integer(v))||
+    ![w.generation,w.attempt,w.max_attempts,ttl].every(integer)||w.attempt>w.max_attempts||!ttl||
+    (w.state==='running'&&(!w.connected||!w.alive||w.attempt||w.contact_age_ms===null||
+        w.contact_age_ms>=1000*s.worker_timeout_s||w.deadline_in_ms!==1000*s.worker_timeout_s-w.contact_age_ms))||
+    (w.state==='disconnected'&&w.connected!==false)) return false;
+  if(obs===undefined) return s.health[k]==='missing'&&w.freshness==='missing'&&w.state!=='running';
+  if(!integer(obs.age_ms)||!['ok','missing','stale','error','unsupported','disabled'].includes(obs.status)||
+     !(obs.status==='ok'?score(obs.confidence):obs.confidence===null)) return false;
+  const status=obs.age_ms>=ttl?'stale':obs.status;
+  const fresh=({ok:'fresh',stale:'stale',missing:'missing'})[status]||'unavailable';
+  return w.freshness===fresh&&s.health[k]===(status==='ok'&&w.state!=='running'?'missing':status)
+    &&(w.state!=='running'||(obs.status==='ok'&&w.contact_age_ms<=obs.age_ms));
+}
+function support(s,k){
+  if(s.health[k]!=='ok') return s.health[k]==='stale'?'stale':'unavailable';
+  const limits=s.confidence_thresholds;
+  if(s.observations[k].confidence<limits['min_'+k+'_confidence']) return 'uncertain';
+  if(k==='audio') return 'supported';
+  const boxes=s.detections.filter(d=>d.class_id===0);
+  return !boxes.length?'no_detection':boxes.some(d=>d.confidence>=limits.min_baby_confidence)?'supported':'uncertain';
+}
+function coherent(s){
+  const {audio,vision}=s.evidence;
+  const active=audio==='supported'&&Math.max(s.audio.cry,s.audio.sobbing)>=s.threshold;
+  if(active!==(s.alerts.at(-1)?.active??false)||active!==(s.state==='ATTENTION_REQUIRED')) return false;
+  const expected=({stale:'DATA_STALE',unavailable:'AUDIO_UNAVAILABLE',uncertain:'EVIDENCE_UNCERTAIN'})[audio]
+    ||(active?'ATTENTION_REQUIRED':({stale:'DATA_STALE',unavailable:'SENSOR_DEGRADED',uncertain:'EVIDENCE_UNCERTAIN'})[vision]);
+  if(expected) return s.state===expected;
+  return s.state==='MONITORING'||(s.visible&&s.audio.whimper>=s.threshold&&
+    (s.state==='WHIMPER_CANDIDATE'||(s.state==='SIMULATED_LULLABY_REQUEST'&&s.robot==='SIMULATED_LULLABY')));
+}
+function valid(s){
+  return s?.schema===2&&s.is_mock===true&&s.physical==='BLOCKED'&&stamp(s.clock)&&
+    (s.session==='offline'||(typeof s.session==='string'&&/^[1-9]\d{0,19}$/.test(s.session)))&&
+    integer(s.count)&&integer(s.log_failures)&&integer(s.worker_timeout_s)&&s.worker_timeout_s>0&&
+    integer(s.window_s)&&s.window_s>0&&typeof s.reason==='string'&&s.reason.length>0&&states.includes(s.state)&&
+    ['SIMULATED_LULLABY','COOLDOWN','IDLE'].includes(s.robot)&&score(s.threshold)&&
+    ['min_audio_confidence','min_vision_confidence','min_baby_confidence'].every(k=>score(s.confidence_thresholds[k]))&&
+    sources.every(k=>validSource(s,k))&&s.degraded===sources.some(k=>s.health[k]!=='ok')&&
+    s.visible===(s.evidence.vision==='supported')&&['vision','audio'].every(k=>support(s,k)===s.evidence[k])&&
+    (s.health.audio==='ok'?Object.keys(s.audio).length===3&&['cry','sobbing','whimper'].every(k=>score(s.audio[k])):
+      Object.keys(s.audio).length===0)&&
+    bounded(s.alerts,12)&&s.alerts.every((r,i,a)=>stamp(r.clock)&&r.clock<=s.clock&&typeof r.active==='boolean'&&
+      typeof r.reason==='string'&&(!i||(a[i-1].clock<=r.clock&&a[i-1].active!==r.active)))&&
+    bounded(s.timeline,12)&&s.timeline.length===Math.min(s.count,12)&&s.timeline.every((r,i,a)=>
+      r.is_mock===true&&sources.includes(r.source)&&states.includes(r.state)&&typeof r.request_emitted==='boolean'&&
+      (!i||a[i-1].processed_utc<=r.processed_utc)&&
+      [r.capture_time_utc,r.timestamp_utc,r.received_utc,r.processed_utc,s.clock].every((v,j,t)=>stamp(v)&&(!j||t[j-1]<=v)))&&
+    (s.health.vision==='ok'?bounded(s.image_size,2)&&s.image_size.length===2&&
+      s.image_size.every(n=>integer(n)&&n>0&&n<=65536):s.image_size===null)&&
+    bounded(s.detections,64)&&s.detections.every(d=>s.health.vision==='ok'&&score(d.confidence)&&
+      integer(d.class_id)&&d.class_id<8&&Array.isArray(d.obb)&&d.obb.length===5&&d.obb.every(Number.isFinite))&&
+    bounded(s.points,25)&&s.points.every(p=>s.health.pose==='ok'&&s.image_size?.[0]===640&&s.image_size[1]===480&&Number.isFinite(p.x)&&Number.isFinite(p.y))&&
+    coherent(s);
+}
+let current=null, technical=false;
+function unavailable(message){
+  current=null;
+  el('alert').textContent='Alert status unknown';
+  el('content').hidden=true;
+  el('clock').textContent='';
+  el('connection').className='warn';
+  el('connection').textContent=message;
+}
+function render(s){
+  try{
+    if(!valid(s)) throw Error();
+    const limited=s.degraded||sources.some(k=>s.health[k]!=='ok'||s.workers[k].state!=='running');
+    const uncertain=Object.values(s.evidence).includes('uncertain');
+    el('summary').className=limited||uncertain?'hero warn':'hero';
+    el('health').textContent=limited?'Monitoring degraded':uncertain?'Observations uncertain':'Monitoring online';
+    el('notice').textContent=limited?'Some sources are stale or unavailable. Check each observation.':
+      'All four workers are reporting. Source availability does not establish safety.';
+    el('clock').textContent=time(s.clock)+' UTC · synthetic';
+    if(technical) engineering(s); else caregiver(s);
+    el('connection').className='';
+    el('connection').textContent=frames?'Offline replay':'Local stream connected';
+    el('content').hidden=false;
+    current=s;
+  }catch{unavailable('Invalid snapshot · data unavailable')}
+}
+for(const id of ['care','engineering']){
+  el(id+'Button').onclick=()=>{
+    technical=id==='engineering';
+    for(const view of ['care','engineering']){
+      el(view).hidden=view!==id;
+      el(view+'Button').setAttribute('aria-pressed',String(view===id));
+    }
+    if(current) render(current);
+  };
+}
+let tick=0,playing=true;
 function replay(){
-  el('seek').value=tick;write('elapsed',tick+' / 119 s');render(frames[tick]);
+  el('seek').value=tick;
+  el('elapsed').textContent=tick+' / '+(frames.length-1)+' s';
+  render(frames[tick]);
+}
+let previousClock, changedAt, session, count;
+function receive(s,now){
+  try{
+    if(!valid(s)||s.session==='offline') throw Error();
+    const id=BigInt(s.session);
+    if(session!==undefined&&(id<session||(id===session&&(s.clock<previousClock||s.count<count)))) throw Error();
+    if(id!==session||s.clock>previousClock) changedAt=now;
+    session=id; previousClock=s.clock; count=s.count;
+    if(now-changedAt>=3000) unavailable('Stale stream · clock stopped');
+    else render(s);
+  }catch{unavailable('Invalid snapshot · data unavailable')}
 }
 async function poll(){
   try{
     const response=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(2500)});
-    render(await response.json());
-  }catch{status('decision','Connection lost',true);write('reason','Last snapshot frozen')}
+    if(!response.ok) throw Error();
+    receive(await response.json(),performance.now());
+  }catch{unavailable('Connection lost · data unavailable')}
   setTimeout(poll,1000);
 }
-if(frames){
-  write('mode','Offline replay · temporal fusion');
-  el('controls').hidden=false;
-  el('play').onclick=()=>{playing=!playing;write('play',playing?'Pause':'Play')};
-  el('seek').oninput=e=>{tick=Number(e.target.value);replay()};
-  replay();setInterval(()=>{if(playing){tick=(tick+1)%frames.length;replay()}},1000);
-}else{
-  el('controls').style.display='none';write('mode','Local stream · temporal fusion');poll();
+if(frames!==null){
+  if(Array.isArray(frames)&&frames.length&&frames.length<=120){
+    el('controls').hidden=false;
+    el('seek').max=frames.length-1;
+    el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'Pause':'Play'};
+    el('seek').oninput=e=>{tick=Number(e.target.value);replay()};
+    replay();
+    setInterval(()=>{if(playing){tick=(tick+1)%frames.length;replay()}},1000);
+  }else unavailable('Replay unavailable');
+}else if(location.protocol==='http:'){
+  setInterval(()=>{
+    if(current&&performance.now()-changedAt>=3000) unavailable('Stale stream · clock stopped');
+  },250);
+  poll();
 }
+else unavailable('Offline data unavailable');
 </script></html>

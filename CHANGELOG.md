@@ -2,6 +2,24 @@
 
 The entries record development milestones. The Phase 03A commit reference belongs to Dev. Public began separately without that history. Earlier test limitations reflect conditions at the time of each entry.
 
+## Proposed v0.2.0-simulation · Unreleased
+
+- Included the canonical JSON resources in the wheel and separated installed outputs from read-only resources.
+- Added layout and failure tests, preserved earlier test identities and documented offline installation and contribution requirements.
+
+### Simulation candidate after C3-R
+
+- Added bounded correlated acknowledgments, retry uncertainty, worker and resource diagnostics.
+- Added caregiver and engineering views, transport-aware live snapshots and offline replay.
+- Added a reproducible five-method synthetic comparison and full reporting of withheld decisions.
+- Added local quality profiles, timed fault validation and complete evidence reconciliation.
+- Isolated historical class lookup, corrected post-admission logging behavior and strengthened stale and invalid display handling.
+- Preserved the existing identity policy and replaced research-dependent assertions with synthetic file fixtures. No release or hosted CI activation.
+
+## Historical checkpoint · Git-01B5 and Git-02
+
+The initial simulation-only checkpoint used the approved noreply identity. The owner reported a private push. Current remote state has not been checked here.
+
 ## Unreleased — 2026-12-19 — Git-01B3
 
 - Recorded the owner's personal project and AI assistance declarations. Public licensing is deferred.

@@ -100,6 +100,26 @@ class PublicationPolicy(unittest.TestCase):
                        json.dumps(dict(training_run="20000101_000000"))):
             self.assertIn("research-record", audit.content_issues("README.md", sample.encode()))
 
+    def test_device_aliases(self):
+        # File-backed synthetic records retain the alias and run pairing checks.
+        expected = {"left": ("sample-one", "node-a"), "right": ("sample-two", "node-b"),
+                    "child": ("sample-three", "node-b")}
+        with tempfile.TemporaryDirectory(dir="runtime/cache") as folder:
+            root = Path(folder).resolve()
+            records = root/"registry/models"
+            records.mkdir(parents=True)
+            for name, run, alias in (("left", "sample-one", "node-a"), ("right", "sample-two", "node-b"),
+                                     ("child", "sample-three", "node-b")):
+                (records/(name+".json")).write_text(json.dumps(
+                    dict(is_mock=True, training_run=run, source_node=alias)))
+            with patch.object(audit, "ROOT", root):
+                for name, pair in expected.items():
+                    path = f"registry/models/{name}.json"
+                    manifest = json.loads(audit.work_bytes(path))
+                    self.assertEqual((manifest["training_run"], manifest["source_node"]), pair)
+                    manifest["source_node"] = "personal-host"
+                    self.assertIn("device-identity", audit.content_issues(path, json.dumps(manifest).encode()))
+
     def test_binary_and_size(self):
         for data in (b"\x00", b"\xff", b"\x07", b"X"*(audit.LIMIT+1)):
             self.assertTrue(audit.content_issues("README.md", data))

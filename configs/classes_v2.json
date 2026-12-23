@@ -1,5 +1,4 @@
 {
   "schema": "babycare.vision.classes.v2.0",
-  "classes": ["Baby", "Head", "Face", "Hand", "Foot", "Arm", "Leg", "Torso"],
-  "legacy_v1": [0, 1, 2, 3, 4]
+  "classes": ["Baby", "Head", "Face", "Hand", "Foot", "Arm", "Leg", "Torso"]
 }

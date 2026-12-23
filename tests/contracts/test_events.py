@@ -49,3 +49,9 @@ class Protocol(unittest.TestCase):
                     b'{"is_mock":false,'+frame[1:], b'[]\n', b'{\n']:
             with self.assertRaises(ValueError):
                 decode(bad)
+
+    def test_clock_round_trip(self):
+        from babycare.core.events import seconds, utc
+        for t in (0, .001, 1790000000.001, 2**34+.999, 2**37+.123, 253402300799.999):
+            self.assertEqual(seconds(utc(t)), t)
+        self.assertEqual(utc(253402300799.999), "9999-12-31T23:59:59.999Z")

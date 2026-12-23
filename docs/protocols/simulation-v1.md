@@ -1,6 +1,24 @@
 # Local simulation protocol v1.0.0
 
-One UTF-8 JSON object per LF-terminated frame, at most 16,384 bytes including LF. TCP uses one outstanding event per connection. The client waits for a one-line ASCII acknowledgement before sending the next frame. The receiver closes incomplete or oversized streams. Socket timeouts are three seconds. The client retries once after a connection error.
+## TCP profile and ACK version 1
+
+Use one UTF-8 JSON event per LF-terminated frame, at most 16,384 bytes including LF. Keep one outstanding event per connection. Pipelining is unsupported. Fragmentation is allowed. A complete invalid event receives an invalid reply without admission. Oversize, incomplete, coalesced extra bytes or expired frame reads close the connection without a guaranteed reply. Reads have an absolute three-second default budget including idle time. Connect and write timeouts also default to three seconds. The loopback server supports eight active sockets and serializes engine admission.
+
+Replies are ASCII JSON objects terminated by LF, at most 256 bytes including LF. Exactly three unique keys are required.
+
+| Key | Value |
+|---|---|
+| `ack` | Integer 1 |
+| `sha256` | Lowercase SHA-256 hex of the exact request bytes including LF |
+| `result` | One string from the admission table below |
+
+The digest covers session, source, worker generation, ID, sequence, time and content. Use the original bytes without reserialization. Success for a healthy heartbeat is `heartbeat`. Other successes use `accepted`. A success says that the engine admitted the input. Tick closure determines any simulated effect separately. The digest provides correlation only. Legacy text replies remain confined to the in-memory exchange test helper. The TCP endpoints must be upgraded together.
+
+The sender validates before sending, freezes one frame and retries once on a fresh socket after I/O failure or an invalid, unrelated or inconsistent ACK. A correlated rejection on the first attempt is final. Two failed connects before writing raise the connection error. Once a write might have occurred, exhaustion or a rejection after an ambiguous attempt raises `DeliveryUncertain`. A duplicate reply identifies suppression, without proving which payload was previously admitted. A successful retry resolves admission. Never manufacture a fresh sequence or generation to force acceptance.
+
+[Decision 0006](../decisions/0006-transport-reliability.md) describes the one-engine deduplication boundary, shutdown, live driver admission window and residual risks. TCP reconnects do not authorize a generation change or renew contact. The live driver uses local admission evidence to isolate missed observations even when reply delivery fails.
+
+**Verified C3-D example.** The paced 1,800-tick run admitted 5,700 records plus 1,245 healthy contacts. After 15 post-admission reply losses the sender saw 5,685 accepted replies, 1,245 heartbeat replies and 15 duplicate replies on retry. It reported 15 uncertain deliveries. The receiver suppressed all repeats. The resulting 15 simulated starts matched the fault-free replay.
 
 ## Ingress
 
@@ -83,3 +101,13 @@ See [Decision 0003](../decisions/0003-temporal-fusion.md) for buffer bounds, exa
 The dashboard reads a local snapshot at GET /state. It includes a decision matching `fusion_v1.json`, health per worker, scores, mock geometry, robot state and up to 12 minimized records. Alerts, health, safety and simulator state are internal snapshot fields in this profile. They are never accepted as TCP commands. Logs rotate at 2 MB with two backups and retain decision metadata only.
 
 OBB uses [cx, cy, long_side, short_side, radians] in original image pixels. Positive rotation is counterclockwise, angles are in [-π/2, π/2), and length is at least width. Vertices run clockwise starting at the topmost then leftmost corner. The simulation requires every corner inside the frame.
+
+## C3-R admission boundary
+
+The wire format stays at v1. Decode and validation failures and a definitive pre-admission session or time rejection produce invalid. Under the admission lock the receiver checks worker state and duplicate history, updates the engine and records the decision or pending tick. Success acknowledges that admission. Tick closure may emit a later mock request. Optional logging failure increments a saturating counter and leaves admission intact. Disk diagnostics hash the event ID. The local timeline still contains synthetic IDs. Use only generated test data.
+
+Unexpected transition exceptions, including a failed mandatory validation sink, retire the receiver without a definitive reply. The live driver aborts on this failure. A client with an attempted write may retry once and report delivery uncertainty. Receiver replacement requires explicit state review. Bounded in-memory history cannot establish durable exactly-once delivery across restart. The timer API validates open clocks on the same UTC millisecond grid. Closing always cancels the timer and permanently blocks requests.
+
+## Current presentation and validation
+
+The event and acknowledgment wire contracts remain at v1. The dashboard presentation schema is separately versioned at 2. See [the presentation contract](../architecture/dashboard.md) and [protocol 2 validation](../architecture/automation.md) for completed publication and per-reader evidence.

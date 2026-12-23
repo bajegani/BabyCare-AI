@@ -1,6 +1,8 @@
 from contextlib import closing
 from io import BytesIO
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -11,6 +13,7 @@ from babycare.core.logger import EventLog
 from babycare.dashboard.server import Dashboard, LocalHTTP, page
 from babycare.fusion.engine import Engine
 from babycare.simulation.generator import audio, speech, START
+from babycare.transport.wire import acknowledgement
 from babycare.transport.client import Client
 from babycare.transport.server import Loopback, exchange
 
@@ -55,10 +58,12 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(len(engine.sensors.data), 4)
 
     def test_log_minimization(self):
-        with closing(EventLog("unit.jsonl")) as log:
+        folder = Path(self.enterContext(TemporaryDirectory(dir=ROOT/"runtime/cache")))
+        (folder/"runtime/logs").mkdir(parents=True)
+        with patch("babycare.core.logger.ROOT", folder), closing(EventLog("unit.jsonl")) as log:
             engine = Engine(load(), log)
             engine.ingest(speech(0, "SENSITIVE_TEST_TEXT"), START)
-        record = json.loads((ROOT / "runtime/logs/unit.jsonl").read_text().splitlines()[-1])
+        record = json.loads((folder / "runtime/logs/unit.jsonl").read_text().splitlines()[-1])
         self.assertNotIn("SENSITIVE_TEST_TEXT", str(record))
         self.assertNotIn("payload", record)
         self.assertTrue(record["is_mock"])
@@ -96,7 +101,7 @@ class Pipeline(unittest.TestCase):
     @patch("babycare.transport.client.socket.create_connection")
     def test_reconnect(self, connect):
         connect.side_effect = [ConnectionResetError(), connect.return_value]
-        connect.return_value.makefile.return_value = BytesIO(b"accepted\n")
+        connect.return_value.recv.return_value = acknowledgement(encode(audio(0)), "accepted")
         with closing(Client(40000)) as client:
             self.assertEqual(client.send(audio(0)), "accepted")
         self.assertEqual(connect.call_count, 2)
@@ -130,3 +135,42 @@ class LiveLoopback(unittest.TestCase):
             with closing(HTTPConnection(HOST, http.server_port, timeout=3)) as client:
                 client.request("GET", "/state")
                 self.assertEqual(json.load(client.getresponse()), state)
+
+
+class LocalEvidence(unittest.TestCase):
+    def test_rotation_and_recovery(self):
+        folder = Path(self.enterContext(TemporaryDirectory(dir=ROOT/"runtime/cache")))
+        logs = folder/"runtime/logs"
+        logs.mkdir(parents=True)
+        with patch("babycare.core.logger.ROOT", folder), closing(EventLog("unit.jsonl")) as log:
+            log({"event_id": "warmup"})
+            log.maxBytes = 1
+            engine = Engine(load(), log)
+            with patch.object(log, "doRollover", side_effect=OSError):
+                self.assertEqual(engine.ingest(speech(0), START), "accepted")
+            self.assertEqual(engine.log_failures, 1)
+            for i in range(1, 4):
+                event = speech(i)
+                engine.ingest(event, START+i)
+            self.assertEqual(len(list(logs.iterdir())), 3)
+            row = json.loads((logs/"unit.jsonl").read_text())
+            self.assertNotEqual(row["event_id"], event["event_id"])
+            self.assertEqual(engine.log_failures, 1)
+
+    def test_output_isolation_before_admission(self):
+        from babycare import cli
+        root = Path(self.enterContext(TemporaryDirectory(dir=ROOT/"runtime/cache"))).resolve()
+        (root/"runtime/logs").mkdir(parents=True)
+        (root/"runtime/reports").mkdir()
+        with patch("babycare.core.logger.ROOT", root), patch.object(cli, "ROOT", root):
+            original = root/cli.save_replay([])
+            other = root/cli.save_replay([{}])
+            self.assertNotEqual(original, other)
+            self.assertEqual(original.read_text(), page([]))
+            (root/"runtime/logs/unit.jsonl").symlink_to(original)
+            with self.assertRaises(ValueError):
+                EventLog("unit.jsonl")
+            original.unlink()
+            original.symlink_to(other)
+            with self.assertRaises(ValueError):
+                cli.save_replay([])

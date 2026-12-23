@@ -1,8 +1,12 @@
-"""Only simulation is configurable. Project resources belong to the checkout."""
+"""Only simulation is configurable. Resource lookup never searches the working directory."""
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+PACKAGE = Path(__file__).resolve().parents[1]
+# A regular wheel carries the JSON directories inside babycare itself.
+SOURCE = (PACKAGE.parent.name == "src" and (PACKAGE.parent.parent / "pyproject.toml").is_file()
+          and not (PACKAGE / "configs").exists() and not (PACKAGE / "schemas").exists())
+ROOT = PACKAGE.parent.parent if SOURCE else PACKAGE
 HOST = "127.0.0.1"
 LOCKED = dict(mode="simulation", backend="simulator", physical_enabled=False,
               autonomous_motion=False, real_playback=False, external_connections=False,
@@ -12,6 +16,22 @@ LIMITS = dict(port=(1024, 65535), seed=(0, 2**32-1), window_s=(1, 60),
               worker_timeout_s=(1, 600), restart_attempts=(1, 8), restart_backoff_s=(1, 8),
               lullaby_s=(1, 600), cooldown_s=(1, 3600))
 CONFIDENCE_LIMITS = ("min_vision_confidence", "min_baby_confidence", "min_audio_confidence")
+
+
+def runtime_directory(root, kind):
+    """Use a trusted working directory for wheel runs, never site-packages."""
+    if kind not in ("logs", "reports"):
+        raise ValueError("invalid output category")
+    base = root if SOURCE else Path.cwd()
+    if not SOURCE and base.is_relative_to(PACKAGE):
+        raise ValueError("use a working directory outside the package")
+    runtime = base / "runtime"
+    target = runtime / kind
+    if runtime.resolve() != runtime or target.resolve() != target:
+        raise ValueError("linked output directory")
+    runtime.mkdir(mode=0o700, exist_ok=True)
+    target.mkdir(mode=0o700, exist_ok=True)
+    return target
 
 
 def unique(pairs):

@@ -9,7 +9,7 @@ from babycare.fusion.engine import Engine
 
 if __name__ == "__main__":
     with closing(EventLog("test.jsonl")) as log:
-        engine = Engine(load(), log)
+        engine = Engine(load(), log, required_log=True)
         start = monotonic()
         for tick, state in enumerate(replay(engine, 1800), 1):
             if (len(engine.sensors.ids) > 1024 or len(state["timeline"]) > 12

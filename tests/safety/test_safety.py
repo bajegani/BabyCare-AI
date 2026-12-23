@@ -47,3 +47,17 @@ class Safety(unittest.TestCase):
         self.assertEqual(request(20), "COOLDOWN")
         self.assertEqual(request(109), "COOLDOWN")
         self.assertEqual(request(110), "SIMULATED_LULLABY_REQUEST")
+
+    def test_invalid_timer_clocks_and_terminal_close(self):
+        robot = Simulator(load())
+        for now in (float("nan"), float("inf"), True, -1, .0001, None):
+            with self.assertRaises(ValueError):
+                robot.request(now, "simulate_lullaby", True)
+            with self.assertRaises(ValueError):
+                robot.state(now)
+            self.assertEqual((robot.end, robot.ready), (0, 0))
+        robot.request(1, "simulate_lullaby", True)
+        robot.close()
+        robot.close()
+        self.assertEqual(robot.state(-1), "IDLE")
+        self.assertEqual(robot.request(120, "simulate_lullaby", True), "BLOCKED")

@@ -15,6 +15,10 @@ TYPES = {int: "integer", float: "number", str: "string", bool: "boolean",
          list: "array", dict: "object", type(None): "null"}
 
 
+class InvalidEvent(ValueError):
+    """Definitive rejection before any admission side effects."""
+
+
 def check(condition):
     if not condition:
         raise ValueError("invalid event")
@@ -49,8 +53,20 @@ def validate_shape(value, spec):
         check(spec.get("minimum", -math.inf) <= value <= spec.get("maximum", math.inf))
 
 
+def milliseconds(value):
+    """External clocks use nonnegative UTC seconds on the v1 millisecond grid."""
+    if type(value) not in (int, float) or not 0 <= value < 253402300800:
+        raise ValueError("invalid simulation clock")
+    result = round(value * 1000)
+    if result / 1000 != value:
+        raise ValueError("expected millisecond precision")
+    return result
+
+
 def utc(seconds):
-    return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    whole, fraction = divmod(milliseconds(seconds), 1000)
+    base = datetime.fromtimestamp(whole, timezone.utc)
+    return base.replace(microsecond=fraction*1000).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def seconds(stamp):
