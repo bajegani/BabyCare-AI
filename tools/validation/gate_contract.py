@@ -37,7 +37,8 @@ FULL = dict(CORE, **{"integration.test_reliability": 13, "integration.test_pipel
                     "integration.test_shutdown": 6, "unit.test_benchmark": 21,
                     "unit.test_publication_audit": 34, "unit.test_integrated_report": 18,
                     "unit.test_transport_resources": 4, "unit.test_quality_gate": 19,
-                    "unit.test_packaging": 4})
+                    "unit.test_packaging": 4, "integration.test_hybrid": 10, "unit.test_visualization": 5,
+                    "integration.test_gallery": 10})
 
 
 def plan(profile, name):
@@ -61,7 +62,7 @@ def suite_digest(modules):
     if modules == CORE:
         return "48767d63d3633711bedc2b0de2ac05e09ef08aa9373441a6537a72606c6215ea"
     require(modules == FULL)
-    return "80368f8edbf0ca61682fb8efe9ad98e2a08f1953a8fc45e0a001c0953a27dbb6"
+    return "9c9e65b37b643f62c8dd6e06b2a80f98d74467a6613195bcf89dcb54f489facd"
 
 
 def publication(output, code):

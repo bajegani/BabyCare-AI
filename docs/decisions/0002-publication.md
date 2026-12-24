@@ -42,7 +42,7 @@ At Git-01B1 the owner supplied the intended author credit in the [README](../../
 
 ## Private checkpoint preparation · Git-01B3
 
-The owner declared personal development with AI assistance for R1–R5, as recorded in the README. Git-01B2 found evidence of shared requirements but could not verify independent creation of every line. No independent conclusion about legal title or commercial use follows. Public licensing is deferred. The intended destination is private. No upload is authorized.
+The owner declared personal development with AI assistance for R1–R5, as recorded in the README. Git-01B2 found evidence of shared requirements but could not verify independent creation of every line. No independent conclusion about legal title or commercial use follows. Licensing was deferred at that milestone. See the [subsequent software license decision](0016-software-license.md). The intended destination remains private. No upload is authorized.
 
 The owner excluded historical model records (R6). Dev retains its local records and original validation tests. Public omits the registry, generalizes historical references and uses in-memory synthetic fixtures. The gate rejects registry paths before reading files and checks for recognizable record content under other names. The local research checkout is outside the proposed staging list.
 

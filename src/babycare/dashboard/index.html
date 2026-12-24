@@ -39,6 +39,9 @@ b{display:block;color:#086559;font-size:17px;margin:6px 0}
 .metric{display:flex;justify-content:space-between;gap:10px}
 .metric span:last-child{font:600 14px/1.7 monospace;text-align:right}
 canvas{display:block;width:100%;margin:12px 0;background:#112e43;border-radius:10px}
+#legend{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.key{background:#0b1929;border-radius:5px;font:600 14px/1.5 system-ui;padding:3px 9px}
+#geometry small{display:block;border-left:5px solid;padding-left:9px;font-variant-numeric:tabular-nums}
 meter{display:block;width:100%;height:18px;accent-color:#126961}
 .scroll{max-height:24rem;overflow:auto;scrollbar-gutter:stable}
 footer{padding:16px 0 32px;font-size:14px;color:#41596b}
@@ -47,8 +50,9 @@ header .warn{color:#ffdb9b}
 @media(max-width:940px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.grid{grid-template-columns:minmax(0,1fr);gap:10px}article,.hero{padding:15px}
 header .row{gap:6px}mark{font-size:11px}button{padding:8px 12px}.switch{width:100%}.switch button{flex:1}}
+/* Gallery styles */
 </style>
-<header><div class="wrap row"><strong>BabyCare-AI</strong><mark>SIMULATION ONLY</mark>
+<header><div class="wrap row"><strong>BabyCare-AI</strong><span id="mode"><mark>SIMULATION ONLY</mark></span>
 <span id="connection" role="status">Waiting for data</span></div></header>
 <main>
 <nav aria-label="Dashboard view">
@@ -56,13 +60,16 @@ header .row{gap:6px}mark{font-size:11px}button{padding:8px 12px}.switch{width:10
 <button aria-pressed="true" aria-controls="care" id="careButton">Caregiver</button>
 <button aria-pressed="false" aria-controls="engineering" id="engineeringButton">Engineering</button>
 </div>
+<!-- Gallery switch -->
 <span id="clock" class="tag"></span>
 </nav>
+<!-- Gallery view -->
 <div class="row" id="controls" hidden><button id="play">Pause</button>
 <input id="seek" aria-label="Replay second" type="range" min="0" value="0"><small id="elapsed"></small></div>
 <div id="content" hidden>
 <div class="hero" id="summary">
-<div class="tag">Synthetic monitoring · System status</div>
+<div class="tag" id="modeDetail">Synthetic monitoring · System status</div>
+<b id="inference" hidden></b>
 <h1 id="health"></h1><p id="notice"></p>
 </div>
 <section id="care" aria-label="Caregiver view">
@@ -70,7 +77,7 @@ header .row{gap:6px}mark{font-size:11px}button{padding:8px 12px}.switch{width:10
 <div class="grid">
 <article><h2>Current simulation alert</h2><div role="status" id="alert"></div>
 <p id="reason"></p><small>Missing observations cannot establish safety.</small></article>
-<article><h2>Latest simulated event</h2><div id="latest"></div></article>
+<article><h2>Latest event</h2><div id="latest"></div></article>
 <article><h2>Alert history</h2><small>Recent changes · synthetic UTC · newest first</small>
 <div id="alerts" class="scroll" tabindex="0" role="region" aria-label="Recent alert transitions"></div></article>
 <article><h2>Simulated robot</h2><b id="robot"></b>
@@ -80,8 +87,9 @@ header .row{gap:6px}mark{font-size:11px}button{padding:8px 12px}.switch{width:10
 <section id="engineering" aria-label="Engineering view" hidden>
 <div class="grid">
 <article><h2>Vision &amp; pose</h2><div id="vision"></div>
-<canvas width="640" height="480" id="scene" role="img" aria-label="Synthetic oriented boxes and aligned pose points"></canvas>
-<small>640 × 480 synthetic grid · dashed weak Baby box · dots show aligned pose</small>
+<canvas width="640" height="480" id="scene" role="img" aria-label="Oriented boxes on a neutral grid"></canvas>
+<small>640 × 480 grid · dashed weak Baby box · pose overlay in simulation only</small>
+<div id="legend" role="group" aria-label="V2 class colors"></div>
 <div id="geometry"></div></article>
 <article><h2>Audio &amp; speech</h2><div id="audio"></div><div id="bars"></div>
 <div id="speech"></div><p>Speech is informational only and cannot authorize actions. Text discarded.</p>
@@ -100,11 +108,12 @@ header .row{gap:6px}mark{font-size:11px}button{padding:8px 12px}.switch{width:10
 <div id="events" class="scroll" tabindex="0" role="region" aria-label="Decision timeline"></div></article>
 </section>
 </div>
-<footer>Synthetic research demonstration only. No clinical validation. Do not use for supervision or medical decisions. Physical movement blocked.</footer>
+<footer>Research demonstration only. No clinical validation. Do not use for supervision or medical decisions. Physical movement blocked.</footer>
 </main>
 <script>
 'use strict';
 const frames=/*DATA*/null;
+const palette=/*PALETTE*/[];
 const el=id=>document.getElementById(id);
 const names={vision:'Baby detection',audio:'Audio',pose:'Pose',speech:'Speech'};
 const sources=Object.keys(names);
@@ -146,6 +155,7 @@ function caregiver(s){
     const w=s.workers[key], card=node('article','');
     card.append(node('h3',names[key]),node('b',observation(s,key),
       s.health[key]!=='ok'||s.evidence[key]==='uncertain'?'warn':''));
+    if(s.mode) card.append(node('small',key==='vision'?'Real inference · still replay':'Synthetic'));
     if(key==='audio') card.append(node('p',audioText(s)));
     if(key==='speech'&&s.health[key]!=='ok') card.append(node('p','Informational only'));
     card.append(node('small','Observation age · '+age(s.observations[key]?.age_ms)),
@@ -153,7 +163,7 @@ function caregiver(s){
     return card;
   }));
   const active=s.state==='ATTENTION_REQUIRED';
-  const message=active?'Audio alert · '+audioText(s):
+  const message=active?'Synthetic audio alert · '+audioText(s):
     s.state==='DATA_STALE'?'Stale monitoring · alert status unknown':
     ['AUDIO_UNAVAILABLE','SENSOR_DEGRADED'].includes(s.state)?'Monitoring unavailable · alert status unknown':
     s.state==='EVIDENCE_UNCERTAIN'?'Insufficient evidence · alert status unknown':'No active audio alert';
@@ -185,33 +195,70 @@ function fit([w,h]){
   const scale=Math.min(640/w,480/h);
   return [(640-w*scale)/2,(480-h*scale)/2,scale];
 }
+list('legend',palette.map(([name,color])=>{
+  const key=node('span',name,'key');
+  key.style.color=color;
+  return key;
+}));
+function caption(ctx,d,corners,occupied){
+  const text=d.class_name+' '+d.confidence.toFixed(3);
+  ctx.font='bold 17px monospace';
+  const w=Math.ceil(ctx.measureText(text).width)+16,h=26;
+  for(const [x,y] of corners){
+    for(const [u,v] of [[x-w/2,y-h-4],[x,y-h-4],[x-w,y-h-4],[x,y+4],[x-w,y+4]]){
+      const l=Math.max(4,Math.min(636-w,Math.round(u)));
+      const t=Math.max(4,Math.min(476-h,Math.round(v)));
+      if(occupied.some(([a,b,r,s])=>l<r+2&&l+w>a-2&&t<s+2&&t+h>b-2)) continue;
+      occupied.push([l,t,l+w,t+h]);
+      ctx.fillStyle='#0b1929';
+      ctx.fillRect(l,t,w,h);
+      ctx.fillStyle=palette[d.class_id][1];
+      ctx.fillRect(l,t,4,h);
+      ctx.fillText(text,l+9,t+19);
+      return;
+    }
+  }
+  // Dense scenes retain every score in the geometry list below the canvas.
+}
 function vision(s){
   const limits=s.confidence_thresholds;
   list('vision',[node('b',observation(s,'vision')+' · '+age(s.observations.vision?.age_ms)),
     node('small','Event score '+number(s.observations.vision?.confidence)+' · minimum '+limits.min_vision_confidence+
       ' · Baby minimum '+limits.min_baby_confidence)]);
   const ctx=el('scene').getContext('2d');
-  ctx.clearRect(0,0,640,480);
+  ctx.fillStyle='#112e43';
+  ctx.fillRect(0,0,640,480);
   ctx.fillStyle='#456276';
   for(let x=0;x<640;x+=32) for(let y=0;y<480;y+=32) ctx.fillRect(x,y,2,2);
+  if(!s.mode){
+    ctx.fillStyle='#d6e2e9';ctx.font='bold 14px monospace';
+    ctx.fillText('SYNTHETIC',14,22);
+  }
   const [dx,dy,scale]=fit(s.image_size??[640,480]);
-  ctx.save();ctx.translate(dx,dy);ctx.scale(scale,scale);
-  const rows=[];
+  const rows=[],captions=[];
   for(const d of s.detections){
     const [x,y,l,w,a]=d.obb;
+    const color=palette[d.class_id][1];
+    const cx=dx+x*scale,cy=dy+y*scale,u=l*scale/2,v=w*scale/2;
     const weak=d.class_id===0&&(!s.visible||d.confidence<limits.min_baby_confidence);
-    ctx.save();ctx.translate(x,y);ctx.rotate(-a);
-    ctx.strokeStyle=weak?'#ffda82':'#52e8ce';ctx.lineWidth=3;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(-a);
     if(weak) ctx.setLineDash([6,4]);
-    ctx.strokeRect(-l/2,-w/2,l,w);
-    ctx.fillStyle=ctx.strokeStyle;ctx.font='20px monospace';
-    ctx.fillText(d.class_name+' '+d.confidence,-l/2,-w/2-12);ctx.restore();
-    rows.push(node('small',d.class_name+' · '+d.confidence+' · center ('+x.toFixed(1)+', '+y.toFixed(1)+
-      ') · '+l+' × '+w+' px · '+a.toFixed(3)+' rad CCW'));
+    ctx.strokeStyle='#0b1929';ctx.lineWidth=6;
+    ctx.strokeRect(-u,-v,2*u,2*v);
+    ctx.strokeStyle=color;ctx.lineWidth=3;
+    ctx.strokeRect(-u,-v,2*u,2*v);ctx.restore();
+    const c=Math.cos(a),sine=Math.sin(a);
+    const corners=[[-u,-v],[u,-v],[u,v],[-u,v]].map(([i,j])=>[cx+i*c+j*sine,cy-i*sine+j*c]);
+    captions.push([d,corners.sort((p,q)=>p[1]-q[1]||p[0]-q[0])]);
+    const row=node('small',d.class_name+' · '+d.confidence+' · center ('+x.toFixed(1)+', '+y.toFixed(1)+
+      ') · '+l.toFixed(1)+' × '+w.toFixed(1)+' px · '+a.toFixed(3)+' rad CCW');
+    row.style.borderLeftColor=color;
+    rows.push(row);
   }
-  ctx.fillStyle='#ffda82';
-  for(const p of s.points){ctx.beginPath();ctx.arc(p.x,p.y,6,0,2*Math.PI);ctx.fill()}
-  ctx.restore();
+  ctx.fillStyle='#ffffff';
+  for(const p of s.points){ctx.beginPath();ctx.arc(dx+p.x*scale,dy+p.y*scale,6,0,2*Math.PI);ctx.fill()}
+  const occupied=[];
+  for(const [d,corners] of captions) caption(ctx,d,corners,occupied);
   rows.push(node('p','Pose · '+observation(s,'pose')+' · '+s.points.length+' aligned points'));
   list('geometry',rows);
 }
@@ -243,10 +290,10 @@ function engineering(s){
   metrics('performance',{'Diagnostic failures':s.log_failures,'Last engine ingest':number(p.admission_ms,' ms'),'Last TCP send → ACK (incl. retries)':number(p.send_ms,' ms'),
     'Current RSS':number(p.rss_kib,' KiB'),CPU:number(p.cpu_percent,'%'),Threads:number(p.threads),
     'File descriptors':number(p.fds),'Socket descriptors':number(p.sockets)});
-  el('count').textContent=s.count+' mock records';
+  el('count').textContent=s.count+(s.mode?' demo records':' mock records');
   list('events',s.timeline.slice(-12).reverse().map(r=>{
     const line=node('div','','line');
-    line.append(node('b',r.source+' · '+r.state+(r.request_emitted?' · mock request emitted':'')),
+    line.append(node('b',r.source+(s.mode?' · '+r.provenance:'')+' · '+r.state+(r.request_emitted?' · mock request emitted':'')),
       node('p',r.reason+' · event score '+number(r.confidence)),
       node('small','Capture '+time(r.capture_time_utc)+' · publication '+time(r.timestamp_utc)+
         ' · arrival '+time(r.received_utc)+' · processing '+time(r.processed_utc)));
@@ -294,6 +341,16 @@ function coherent(s){
   return s.state==='MONITORING'||(s.visible&&s.audio.whimper>=s.threshold&&
     (s.state==='WHIMPER_CANDIDATE'||(s.state==='SIMULATED_LULLABY_REQUEST'&&s.robot==='SIMULATED_LULLABY')));
 }
+function validMode(s){
+  if(s.mode===undefined) return !s.inference&&!s.provenance&&s.timeline.every(r=>!r.provenance);
+  const v=s.inference;
+  return s.mode==='HYBRID DEMO'&&s.robot==='IDLE'&&!s.points.length&&
+    sources.every(k=>s.provenance[k]===(k==='vision'?'REAL_INFERENCE':'SYNTHETIC_OBSERVATION'))&&
+    s.timeline.every(r=>r.provenance===s.provenance[r.source]&&r.source_is_mock===(r.source!=='vision')&&!r.request_emitted)&&
+    (s.observations.vision===undefined?v===null:
+      v.module==='vision'&&v.provenance===s.provenance.vision&&['replay-best','replay-last'].includes(v.model_id)&&
+      (s.observations.vision.status==='ok'?Number.isFinite(v.latency_ms)&&v.latency_ms>=0:v.latency_ms===null));
+}
 function valid(s){
   return s?.schema===2&&s.is_mock===true&&s.physical==='BLOCKED'&&stamp(s.clock)&&
     (s.session==='offline'||(typeof s.session==='string'&&/^[1-9]\d{0,19}$/.test(s.session)))&&
@@ -314,9 +371,10 @@ function valid(s){
     (s.health.vision==='ok'?bounded(s.image_size,2)&&s.image_size.length===2&&
       s.image_size.every(n=>integer(n)&&n>0&&n<=65536):s.image_size===null)&&
     bounded(s.detections,64)&&s.detections.every(d=>s.health.vision==='ok'&&score(d.confidence)&&
-      integer(d.class_id)&&d.class_id<8&&Array.isArray(d.obb)&&d.obb.length===5&&d.obb.every(Number.isFinite))&&
+      integer(d.class_id)&&d.class_id<palette.length&&d.class_name===palette[d.class_id][0]&&
+      Array.isArray(d.obb)&&d.obb.length===5&&d.obb.every(Number.isFinite))&&
     bounded(s.points,25)&&s.points.every(p=>s.health.pose==='ok'&&s.image_size?.[0]===640&&s.image_size[1]===480&&Number.isFinite(p.x)&&Number.isFinite(p.y))&&
-    coherent(s);
+    validMode(s)&&coherent(s);
 }
 let current=null, technical=false;
 function unavailable(message){
@@ -330,10 +388,18 @@ function unavailable(message){
 function render(s){
   try{
     if(!valid(s)) throw Error();
+    const mode=s.mode||'SIMULATION ONLY';
+    el('mode').replaceChildren(node('mark',mode));
+    document.title='BabyCare-AI · '+mode;
+    el('modeDetail').textContent=s.mode?'Real image inference · Synthetic audio, pose, and speech · Static replay only':'Synthetic monitoring · System status';
+    el('inference').hidden=!s.mode;
+    el('inference').textContent=s.inference?[s.inference.model_id,s.health.vision,
+      number(s.inference.latency_ms,' ms'),s.image_size?.join(' × ')].filter(Boolean).join(' · '):'Waiting for replay';
     const limited=s.degraded||sources.some(k=>s.health[k]!=='ok'||s.workers[k].state!=='running');
     const uncertain=Object.values(s.evidence).includes('uncertain');
     el('summary').className=limited||uncertain?'hero warn':'hero';
     el('health').textContent=limited?'Monitoring degraded':uncertain?'Observations uncertain':'Monitoring online';
+    if(s.mode) el('health').textContent=limited?'Replay degraded':uncertain?'Replay evidence uncertain':'Still image replay';
     el('notice').textContent=limited?'Some sources are stale or unavailable. Check each observation.':
       'All four workers are reporting. Source availability does not establish safety.';
     el('clock').textContent=time(s.clock)+' UTC · synthetic';
@@ -396,4 +462,5 @@ if(frames!==null){
   poll();
 }
 else unavailable('Offline data unavailable');
+/* Gallery controls */
 </script></html>

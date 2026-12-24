@@ -1,11 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "babycare-ai"
-version = "0.2.0"
-description = "BabyCare-AI synthetic monitoring simulator"
+version = "0.3.0"
+description = "Offline multimodal research simulator with optional report replay"
+authors = [{name = "Mohammad Reza Rashidi"}]
+license = "Apache-2.0"
+license-files = ["docs/architecture/LICENSE.md"]
 requires-python = ">=3.11"
 dependencies = []
 

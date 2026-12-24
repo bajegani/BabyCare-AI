@@ -43,12 +43,71 @@ SENSITIVE = re.compile(
 )
 
 
+# Only these anonymous, pre-annotated best.pt stills qualify. Keep the
+# pins in the scanner itself, independent of gallery presentation data.
+GALLERY = {
+    "gallery/plate-01.jpg": (713696, "586b0b23254782b3830bbdd1425ba6ed5f9231028a5e1c7c6f96b4c0b4537dcb"),
+    "gallery/plate-02.jpg": (729320, "d4090102fa808f7744a257df42383b2e17af874ceafda17c7a36102881520792"),
+    "gallery/plate-03.jpg": (595139, "f493dbe23aa891567d3ca37b857300d5114fad1ecc49d32dfb8363ce46b09833"),
+    "gallery/plate-04.jpg": (1841414, "611e0d77ed7ea2bdce39491e7e31e371c4d84ab19e22edfa608c33e45f39e02c"),
+    "gallery/plate-05.jpg": (1173643, "948dbe31a3f90e1bae04bd1cb26b4c5be7ff2ba8c74ac8fc3297565608080f74"),
+    "gallery/plate-06.jpg": (1588307, "aef3cd04bd2937acc419cf4687abfeea4e8a2a3526a28cd9287164c71fafcdcb"),
+    "gallery/plate-07.jpg": (1374722, "baae289693e26aef959e19883c7a79fded8fbd117ae6f6a6106987f1264c2b33"),
+    "gallery/plate-08.jpg": (1272967, "e66b0f377f190cc9c1fd76462db1544f790805fdd93fcb23b1e79b4558da2ec6"),
+    "gallery/plate-09.jpg": (1540585, "3bc7f06edff5aba319d80aceba4f48b3bb9001265249d12e918ec329ca350d28"),
+    "gallery/plate-10.jpg": (1309340, "38a6ef91543c46cf845bafc14a12d8b65282482e60c9fd0340bc47438a423058"),
+    "gallery/plate-11.jpg": (1227821, "5609cf5682f6740b56d91fd42ee807d12d72c4e060feb1ff9e003114fa16a614"),
+    "gallery/plate-12.jpg": (1552471, "dd418c8590da5e05b42243cb1fc22d15b0445a66da77545fc01d5b7ad9628671"),
+    "gallery/plate-13.jpg": (1188180, "eb4a8f92592d122fbfb0d0f815fb60fa5f6fa20f9b3eaf699a7293d9882ebc77"),
+    "gallery/plate-14.jpg": (972112, "6acb425a4309b7f844121d1e3b4f638a4ca0f9bea56957709e93f2fcb2f91cbe"),
+    "gallery/plate-15.jpg": (1317544, "3b6cb590c2816619fa41f3cd86eb861a066f9fbb21916b17dc16f0b0121dd3f8"),
+    "gallery/plate-16.jpg": (1451012, "e688923fb83f3e937eadfcd780bda5849bd63caedf6839c29808532559bee94f"),
+}
+
+
+def byte_limit(name):
+    return GALLERY[name][0] if name in GALLERY else LIMIT
+
+
+def gallery_issues(name, raw):
+    pin = GALLERY.get(name)
+    if not pin or len(raw) != pin[0] or hashlib.sha256(raw).hexdigest() != pin[1]:
+        return {"media"}
+    # Fixed JFIF header with no thumbnail. Reject comments, additional
+    # application segments, multiple scans and appended payloads.
+    if not raw.startswith(bytes.fromhex("ffd8ffe000104a46494600010100000100010000")):
+        return {"media"}
+    offset = 20
+    for marker in (0xdb, 0xdb, 0xc0, 0xc4, 0xc4, 0xc4, 0xc4, 0xda):
+        if raw[offset:offset+2] != bytes((255, marker)):
+            return {"media"}
+        length = int.from_bytes(raw[offset+2:offset+4], "big")
+        if length < 2 or offset + length + 2 > len(raw):
+            return {"media"}
+        offset += length + 2
+    if not raw.endswith(bytes((255, 217))) or offset >= len(raw)-2:
+        return {"media"}
+    if re.search(rb"\xff(?!\x00)", raw[offset:-2]):
+        return {"media"}
+    return set()
+
+
+def check_gallery_directory():
+    """Check ignored siblings too. Never follow links or open unknown media."""
+    fd = os.open(ROOT / "gallery", os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if {"gallery/" + name for name in os.listdir(fd)} != set(GALLERY):
+            raise ValueError("unexpected gallery inventory")
+    finally:
+        os.close(fd)
+
+
 def path_issue(name):
     """Classify before opening any stream, including historical blobs."""
     parts = name.split("/")
     if any(p in ("", ".", "..") for p in parts) or "\\" in name or not name.isprintable():
         return "unsafe-path"
-    if name in FIXED:
+    if name in FIXED or name in GALLERY:
         return None
     lower = name.casefold()
     if lower.startswith("registry/"):
@@ -103,6 +162,8 @@ RULES = {k: re.compile(v, re.I) for k, v in PATTERNS.items()}
 
 
 def content_issues(name, raw):
+    if name in GALLERY:
+        return gallery_issues(name, raw)
     if len(raw) > LIMIT:
         return {"oversize"}
     try:
@@ -244,21 +305,21 @@ def work_bytes(name):
         info = os.stat(parts[-1], dir_fd=fd, follow_symlinks=False)
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise ValueError("unsafe file")
-        if info.st_size > LIMIT or (parts[-1] == ".gitkeep" and info.st_size):
+        if info.st_size > byte_limit(name) or (parts[-1] == ".gitkeep" and info.st_size):
             raise ValueError("size policy")
         with os.fdopen(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
                                dir_fd=fd), "rb") as stream:
             actual = os.fstat(stream.fileno())
             if not os.path.samestat(info, actual) or actual.st_nlink != 1:
                 raise ValueError("file changed")
-            return stream.read(LIMIT + 1)
+            return stream.read(byte_limit(name) + 1)
     finally:
         os.close(fd)
 
 
 def object_bytes(oid, kind, name):
     size = int(git("cat-file", "-s", oid))
-    if size > LIMIT or (name.endswith(".gitkeep") and size):
+    if size > byte_limit(name) or (name.endswith(".gitkeep") and size):
         raise ValueError("size policy")
     return git("cat-file", kind, oid)
 
@@ -267,7 +328,7 @@ def inspect_file(name, mode="100644", oid=None):
     reason = path_issue(name)
     if reason:
         return {reason}
-    if mode not in ("100644", "100755"):
+    if mode not in ("100644", "100755") or (name in GALLERY and mode != "100644"):
         return {"link-or-unsupported-mode"}
     try:
         raw = work_bytes(name) if oid is None else object_bytes(oid, "blob", name)
@@ -312,6 +373,9 @@ class Audit:
             print("BLOCK", scope, location, ", ".join(sorted(issues)))
 
     def current(self, extra):
+        # Older history and synthetic fixture checkouts have no gallery.
+        if (ROOT / "tools/demo/gallery.py").exists() or os.path.lexists(ROOT / "gallery"):
+            check_gallery_directory()
         changed = set(names("diff", "--cached", "--no-ext-diff", "--no-textconv",
                             "--no-renames", "--name-only", "--diff-filter=d", "-z"))
         for name, mode, oid in entries("ls-files", "--stage", "-z"):

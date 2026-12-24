@@ -158,19 +158,35 @@ class DashboardTests(unittest.TestCase):
         engine.ingest(event, START)
         engine.ingest(vision(0), START)
         uncertain = display.frame(engine, engine.snapshot(START))
+        from babycare.core.events import REAL
+        from babycare.vision.replay import events, observation
+        hybrid = Engine(load(), hybrid=True)
+        record = dict(provenance=REAL, model_id="replay-last", status="ok", latency_ms=21,
+                      **vision(0)["payload"])
+        for item in events(0, hybrid.config, observation(record, 0, record["model_id"])):
+            hybrid.ingest(item, START)
+        demo = Presentation().frame(hybrid, hybrid.snapshot(START))
         script = self.html.split("<script>")[1].split("</script>")[0]
         # Minimal DOM doubles run the shipped script without dependencies or network.
         setup = r"""
 const assert=require('node:assert/strict');
 class Element {
   children=[];
+  style={};
   textContent='';
   append(...children){this.children.push(...children)}
   replaceChildren(...children){this.children=children}
   setAttribute(k,v){this[k]=v}
-  getContext(){return new Proxy({},{get:()=>()=>{}})}
+  getContext(){return context}
   get text(){return this.textContent+this.children.map(c=>c.text).join(' ')}
 }
+const strokes=[],texts=[],dashes=[];
+const context=new Proxy({
+  measureText:t=>({width:t.length*10.25}),
+  strokeRect(){strokes.push(this.strokeStyle)},
+  fillText(t,x,y){if(t!=="SYNTHETIC") texts.push([this.fillStyle,t,x,y])},
+  setLineDash(d){dashes.push(d)}
+},{get:(target,key)=>target[key]??(()=>{})});
 const elements={};
 const document={getElementById:id=>elements[id]??=new Element(),createElement:()=>new Element()};
 const setInterval=()=>{};
@@ -221,13 +237,45 @@ for(const s of [null,{}, {...current,is_mock:false},{...current,physical:'ON'},
 }
 render(frames[9]);assert.match(el('safety').text,/SIMULATED_LULLABY/);
 assert.match(el('events').text,/mock request emitted/);
+render(demo);
+assert(!el('content').hidden);
+assert.match(el('mode').text,/HYBRID DEMO/);
+assert.match(el('modeDetail').text,/Synthetic audio, pose, and speech/);
+assert.match(el('inference').text,/replay-last.*21 ms/);
+assert.match(el('geometry').text,/Baby/);
+const scene=structuredClone(demo);
+scene.detections=palette.map(([class_name],class_id)=>({
+  class_name,class_id,confidence:.9264,obb:[70+class_id%4*158,55+Math.floor(class_id/4)*340,90,45,.4]
+}));
+strokes.length=texts.length=0;
+render(scene);
+assert(!el('content').hidden);
+assert.deepEqual(el('legend').children.map(k=>[k.text,k.style.color]),palette);
+assert.deepEqual(strokes.filter((_,i)=>i%2),palette.map(p=>p[1]));
+assert.deepEqual(texts.map(([color,t])=>[t,color]),palette.map(([n,c])=>[n+' 0.926',c]));
+assert(texts.every(([c,t,x,y])=>x>=0&&y>=19&&x+context.measureText(t).width<=640&&y<480));
+assert.deepEqual(el('geometry').children.slice(0,8).map(r=>r.style.borderLeftColor),palette.map(p=>p[1]));
+scene.detections[0].confidence=.01;
+strokes.length=dashes.length=0;
+vision(scene);
+assert.deepEqual(dashes,[[6,4]]);
+assert.equal(strokes[1],palette[0][1]);
+scene.detections[1].class_name='Face';
+assert(!valid(scene));
+render(demo);
+el('careButton').onclick();
+assert.match(el('alert').text,/Synthetic audio alert/);
+render({...demo,provenance:{...demo.provenance,audio:'REAL_INFERENCE'}});
+assert(el('content').hidden);
+render(frames[0]);
+assert.match(el('mode').text,/SIMULATION ONLY/);
 const fetch=async()=>{throw Error()};
 const setTimeout=()=>{};
 poll().then(()=>{assert(el('content').hidden);assert.match(el('connection').text,/Connection lost/)});
 
 """
         result = subprocess.run(["node", "-"], input=setup + script + "\nconst uncertain=" +
-                                json.dumps(uncertain) + ";\n" + checks, text=True,
+                                json.dumps(uncertain) + ";\nconst demo=" + json.dumps(demo) + ";\n" + checks, text=True,
                                 capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr[-1000:])
 

@@ -3,7 +3,7 @@ from copy import deepcopy
 from types import MappingProxyType
 
 from babycare.core.config import CONFIDENCE_LIMITS, validate_config
-from babycare.core.events import InvalidEvent, milliseconds, seconds, utc, validate
+from babycare.core.events import HYBRID, REAL, SYNTHETIC, InvalidEvent, milliseconds, seconds, utc, validate
 from babycare.fusion.state import Sensors
 from babycare.robotics.simulator import Simulator
 from babycare.simulation.generator import SESSION
@@ -14,7 +14,10 @@ JITTER_MS = 1
 
 
 class Engine:
-    def __init__(self, config, log=None, *, required_log=False):
+    def __init__(self, config, log=None, *, required_log=False, hybrid=False):
+        if hybrid and log is not None:
+            raise ValueError("private replay cannot use event logs")
+        self.hybrid = hybrid
         # A caller changing thresholds mid-pair would invalidate continuity.
         self.config = MappingProxyType(validate_config(dict(config)))
         self.sensors = Sensors(self.config)
@@ -98,11 +101,11 @@ class Engine:
 
     def ingest(self, event, now, *, arrival=None):
         try:
-            captured = milliseconds(validate(event))
+            captured = milliseconds(validate(event, hybrid=self.hybrid))
             published = milliseconds(seconds(event["timestamp_utc"]))
             received = milliseconds(now if arrival is None else arrival)
             processed = milliseconds(now)
-            if event["session_id"] != SESSION or not published <= received <= processed:
+            if event["session_id"] != (HYBRID if self.hybrid else SESSION) or not published <= received <= processed:
                 raise ValueError("invalid session or time")
             if processed < self.now_ms:
                 raise ValueError("clock reversal")
@@ -130,7 +133,9 @@ class Engine:
                       model_id=event["source"]["model_id"], confidence=event["confidence"],
                       vision_evidence=evidence["vision"], audio_evidence=evidence["audio"],
                       status=event["status"], request_emitted=False, **decision)
-        if self._confirmable():
+        if self.hybrid:
+            record.update(provenance=event["source"]["provenance"], source_is_mock=event["is_mock"])
+        if not self.hybrid and self._confirmable():
             self.pending = record
         else:
             self._record(record)
@@ -242,6 +247,8 @@ class Engine:
             state, reason = "WHIMPER_CANDIDATE", "Whimper with recent baby detection"
         else:
             state, reason = "MONITORING", "No alert condition"
+        if self.hybrid:
+            reason = "Demo · synthetic audio · " + reason
         return dict(state=state, reason=reason, is_mock=True)
 
     def snapshot(self, now):
@@ -250,7 +257,7 @@ class Engine:
         health = self.sensors.health(self.now_ms)
         evidence = self._evidence(health)
         payload = self.sensors.payload
-        return dict(**self._decide(evidence), clock=utc(now), count=self.count,
+        result = dict(**self._decide(evidence), clock=utc(now), count=self.count,
                     workers=self.sensors.worker_snapshot(self.now_ms),
                     worker_timeout_s=self.config["worker_timeout_s"],
                     health=health, degraded=any(s != "ok" for s in health.values()),
@@ -261,4 +268,10 @@ class Engine:
                     physical="BLOCKED", timeline=[r.copy() for r in self.timeline],
                     audio=payload("audio").copy() if health["audio"] == "ok" else {},
                     detections=deepcopy(payload("vision")["detections"]) if health["vision"] == "ok" else [],
-                    points=deepcopy(self.sensors.points(self.now_ms, health)))
+                    points=[] if self.hybrid else deepcopy(self.sensors.points(self.now_ms, health)))
+        if self.hybrid:
+            observation = self.sensors.data.get("vision")
+            result.update(mode="HYBRID DEMO", provenance=dict(vision=REAL, audio=SYNTHETIC,
+                          pose=SYNTHETIC, speech=SYNTHETIC),
+                          inference=observation.source.copy() if observation else None)
+        return result

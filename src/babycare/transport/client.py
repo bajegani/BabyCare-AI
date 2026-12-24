@@ -12,7 +12,8 @@ class DeliveryUncertain(ConnectionError):
 
 
 class Client:
-    def __init__(self, port, *, timeout=TIMEOUT):
+    def __init__(self, port, *, timeout=TIMEOUT, hybrid=False):
+        self.hybrid = hybrid
         if type(timeout) not in (int, float) or not 0 < timeout <= TIMEOUT:
             raise ValueError("invalid timeout")
         self.port = port
@@ -26,7 +27,7 @@ class Client:
             self.sock = None
 
     def send(self, event):
-        frame = encode(event)
+        frame = encode(event, hybrid=self.hybrid)
         contact = event["event_type"] == "system.heartbeat" and event["status"] == "ok"
         success = "heartbeat" if contact else "accepted"
         attempted = False

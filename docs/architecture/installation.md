@@ -15,7 +15,7 @@ Open the printed file locally. [Live dashboard and validation instructions](../.
 
 ## Disposable wheel installation
 
-Build only from a clean disposable copy of the reviewed source list. Build tools can create working files. The following example assumes existing pip with target interpreter support, setuptools 68+ and wheel. No dependency resolution or download is required. Start at the copy's root.
+Build only from a clean disposable copy of the reviewed source list. Build tools can create working files. The following example assumes existing pip with target interpreter support, setuptools 77.0.3+ and wheel. No dependency resolution or download is required. Start at the copy's root.
 
 ```sh
 set -eu
@@ -33,6 +33,8 @@ cd "$trial/work"
 ```
 
 During the last command inspect [the local dashboard](http://127.0.0.1:8765/). Expect a simulation banner, a progressing synthetic clock and automatic shutdown. Do not expose the port. Restricted environments can deny sockets. Use offline mode for replay.
+
+Check that the wheel metadata identifies Mohammad Reza Rashidi and Apache-2.0. The wheel must contain the complete [license](LICENSE.md) in its distribution metadata. The source path is intentional. The publication rules allow reviewed Markdown documents in this directory.
 
 A normal unpacked installation reads JSON and HTML from the package and creates runtime/logs and runtime/reports beneath the working directory. Start in an empty private directory outside the installation. Use a separate directory for each session. Avoid shared or writable-by-others paths. Logs rotate, but reports accumulate. Review local retention and available space.
 

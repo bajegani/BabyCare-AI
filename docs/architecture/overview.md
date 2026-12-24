@@ -30,7 +30,7 @@ Vision supplies time-bounded visibility. Audio supplies cry, sobbing and whimper
 
 V2 class IDs 0 through 7 mean Baby, Head, Face, Hand, Foot, Arm, Leg and Torso, in that order. Oriented boxes use source pixels and counterclockwise radians. Pose v1 has no independent frame dimensions. The dashboard omits pose overlays outside the reference size. Historical five-class lookup requires an explicit import of `babycare.vision.legacy_v1`. The current runtime loads the V2 manifest alone.
 
-The owner reports that V2 annotations were independently recreated from scratch and were never converted from V1. No dataset audit was performed. Future real-data adapters are outside this checkout's supported execution paths.
+The owner reports that V2 annotations were independently recreated from scratch and were never converted from V1. No dataset audit was performed. The [hybrid reader](../decisions/0015-competition.md) accepts separately prepared reports only. Model execution remains outside this checkout.
 
 ## Evaluation and automation
 

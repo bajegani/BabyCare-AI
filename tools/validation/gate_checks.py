@@ -71,11 +71,14 @@ def safety():
         stat statistics threading time types urllib""".split())
     for path in (ROOT/"src/babycare").rglob("*.py"):
         require(path.resolve() == path)
+        permitted = allowed
+        if path == ROOT/"src/babycare/vision/replay.py":
+            permitted = allowed | {"re"}
         for node in ast.walk(ast.parse(path.read_bytes())):
             if isinstance(node, ast.Import):
-                require(all(alias.name.split(".")[0] in allowed for alias in node.names))
+                require(all(alias.name.split(".")[0] in permitted for alias in node.names))
             if isinstance(node, ast.ImportFrom) and not node.level:
-                require(node.module.split(".")[0] in allowed)
+                require(node.module.split(".")[0] in permitted)
     from babycare.cli import replay
     from babycare.core.config import HOST, load
     from babycare.dashboard.server import Dashboard

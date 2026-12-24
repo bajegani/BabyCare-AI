@@ -1,0 +1,9 @@
+# Decision 0017 · Bounded source gallery
+
+The owner selected the 16 annotated best.pt JPEGs for local preparation for distribution. This supersedes the earlier blanket exclusion for these exact bytes only. No staging, remote operation, visibility change, submission or distribution is authorized by this decision. The [image-use notice](../architecture/image-use.md) applies separately. [Decision 0016](0016-software-license.md) still governs original software.
+
+The source launcher uses the existing 120-frame synthetic showcase and adds a separate viewer. Simulation pauses during viewing. The launcher checks every image before starting. Its short-lived loopback server uses an unpredictable path, an exact host check and a fixed set of GET routes. It rechecks each JPEG before returning bytes. Only the displayed rounded scores, class indices and measured CPU times are retained. The renderer reuses the V2 palette. The original reports, alternate annotations, unannotated originals, private gallery implementation, detector and checkpoints remain outside this tree. No detector execution or new annotation is involved.
+
+The scanner permits individually named files with exact lengths and SHA-256 pins. JFIF marker validation rejects comments, extra application metadata, multiple scans and appended data. All other paths retain existing checks. Unknown or missing gallery entries block the release. The source launcher and gallery directory are outside the installed software package. Keep photographs outside competition evidence, automated build artifacts and hosted workflows. Any change to a picture, path or policy requires new review.
+
+Earlier evaluation results and regression counts remain scoped to their recorded revisions. The ten new source cases use synthetic data. The separate private gallery tests are outside the source inventory.

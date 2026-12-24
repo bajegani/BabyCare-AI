@@ -96,3 +96,21 @@ dist/
 *[Pp][Rr][Ii][Vv][Aa][Tt][Ee][_-][Kk][Ee][Yy]*
 [Ll][Oo][Cc][Aa][Ll].py
 *.[Ll][Oo][Cc][Aa][Ll].*
+
+# GIT-08. Only these reviewed JPEGs, with exact bytes enforced by the scanner.
+!/gallery/plate-01.jpg
+!/gallery/plate-02.jpg
+!/gallery/plate-03.jpg
+!/gallery/plate-04.jpg
+!/gallery/plate-05.jpg
+!/gallery/plate-06.jpg
+!/gallery/plate-07.jpg
+!/gallery/plate-08.jpg
+!/gallery/plate-09.jpg
+!/gallery/plate-10.jpg
+!/gallery/plate-11.jpg
+!/gallery/plate-12.jpg
+!/gallery/plate-13.jpg
+!/gallery/plate-14.jpg
+!/gallery/plate-15.jpg
+!/gallery/plate-16.jpg

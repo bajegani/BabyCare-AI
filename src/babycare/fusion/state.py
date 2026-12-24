@@ -1,4 +1,4 @@
-"""Bounded observation state for one ordered, synthetic session."""
+"""Bounded observation state for one ordered session."""
 from collections import deque
 from dataclasses import dataclass
 
@@ -12,6 +12,7 @@ class Observation:
     status: str
     payload: dict
     confidence: float | None
+    source: dict
 
 
 class Sensors:
@@ -65,7 +66,7 @@ class Sensors:
             return "heartbeat" if event["status"] == "ok" else "accepted"
         # Speech is informational. Discard its content.
         payload = {} if module == "speech" else event["payload"]
-        observation = Observation(captured_ms, event["status"], payload, event["confidence"])
+        observation = Observation(captured_ms, event["status"], payload, event["confidence"], event["source"])
         self.data[module] = observation
         if module == "pose" and observation.status == "ok":
             self.poses.append(observation)

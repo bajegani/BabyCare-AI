@@ -8,9 +8,9 @@ from babycare.core.config import HOST
 from babycare.core.events import InvalidEvent, MAX_FRAME, decode
 
 
-def admit(frame, accept):
+def admit(frame, accept, *, hybrid=False):
     try:
-        event = decode(frame)
+        event = decode(frame, hybrid=hybrid)
     except (ValueError, RecursionError, OverflowError):
         return "invalid"
     try:
@@ -41,7 +41,7 @@ class Handler(socketserver.BaseRequestHandler):
                     if server.stats["transition_errors"]:
                         return
                     try:
-                        result = admit(frame, server.accept_event)
+                        result = admit(frame, server.accept_event, hybrid=server.hybrid)
                     except Exception:
                         # Commit is uncertain. Retire this receiver and send no ACK.
                         server.stats["transition_errors"] += 1
@@ -60,7 +60,8 @@ class Loopback(socketserver.ThreadingMixIn, socketserver.TCPServer):
     """Bound peer concurrency and serialize admission across all connections."""
     capacity = request_queue_size = 8
 
-    def __init__(self, accept, *, timeout=TIMEOUT):
+    def __init__(self, accept, *, timeout=TIMEOUT, hybrid=False):
+        self.hybrid = hybrid
         if type(timeout) not in (int, float) or not 0 < timeout <= TIMEOUT:
             raise ValueError("invalid timeout")
         self.timeout_s = timeout

@@ -10,11 +10,13 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 from babycare.core.config import HOST
+from babycare.vision.visualization import PALETTE
 
 
 def page(frames=None):
     data = json.dumps(frames, separators=(",", ":")).replace("<", "\\u003c")
-    return Path(__file__).with_name("index.html").read_text().replace("/*DATA*/null", data)
+    template = Path(__file__).with_name("index.html").read_text()
+    return template.replace("/*PALETTE*/[]", json.dumps(PALETTE)).replace("/*DATA*/null", data)
 
 
 class Dashboard(BaseHTTPRequestHandler):

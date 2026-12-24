@@ -1,4 +1,5 @@
-"""BabyCare Event Protocol v1, local synthetic ingress profile."""
+"""BabyCare Event Protocol v1, simulation and opt-in hybrid replay profiles."""
+from copy import deepcopy
 from datetime import datetime, timezone
 import json
 import math
@@ -13,6 +14,19 @@ SCHEMAS = {key: json.loads((ROOT / f"schemas/{key}_v1.json").read_text())
            for key in (*KINDS, "event", "fusion")}
 TYPES = {int: "integer", float: "number", str: "string", bool: "boolean",
          list: "array", dict: "object", type(None): "null"}
+
+
+HYBRID = "hybrid-replay-001"
+REAL = "REAL_INFERENCE"
+SYNTHETIC = "SYNTHETIC_OBSERVATION"
+REPLAY_MODELS = ("replay-best", "replay-last")
+# A separate opt-in profile leaves the frozen simulation schema unchanged.
+REPLAY = deepcopy(SCHEMAS["event"])
+REPLAY["properties"]["is_mock"] = dict(type="boolean")
+source_spec = REPLAY["properties"]["source"]
+source_spec["properties"].update(provenance=dict(enum=[REAL, SYNTHETIC]),
+                                 latency_ms=dict(type=["number", "null"], minimum=0))
+source_spec["required"].append("provenance")
 
 
 class InvalidEvent(ValueError):
@@ -76,12 +90,22 @@ def seconds(stamp):
     return value
 
 
-def validate(event):
-    validate_shape(event, SCHEMAS["event"])
+def validate(event, *, hybrid=False):
+    validate_shape(event, REPLAY if hybrid else SCHEMAS["event"])
     module = event["source"]["module"]
     heartbeat = event["event_type"] == "system.heartbeat"
     check(heartbeat or event["event_type"] == KINDS[module])
-    check(event["source"]["model_id"] == f"mock-{module}")
+    source = event["source"]
+    if hybrid:
+        check(event["session_id"] == HYBRID)
+    if hybrid and module == "vision":
+        check(not heartbeat and event["is_mock"] is False and source["provenance"] == REAL)
+        check(source["model_id"] in REPLAY_MODELS and "latency_ms" in source)
+        check((source["latency_ms"] is not None) == (event["status"] == "ok"))
+    else:
+        check(event["is_mock"] is True and source["model_id"] == f"mock-{module}")
+        if hybrid:
+            check(source["provenance"] == SYNTHETIC and "latency_ms" not in source)
     captured = seconds(event["capture_time_utc"])
     check(captured <= seconds(event["timestamp_utc"]))
     payload = event["payload"]
@@ -105,15 +129,15 @@ def validate(event):
     return captured
 
 
-def encode(event):
-    validate(event)
+def encode(event, *, hybrid=False):
+    validate(event, hybrid=hybrid)
     frame = (json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n").encode()
     check(len(frame) <= MAX_FRAME)
     return frame
 
 
-def decode(frame):
+def decode(frame, *, hybrid=False):
     check(len(frame) <= MAX_FRAME and frame.endswith(b"\n") and b"\n" not in frame[:-1])
     event = json.loads(frame.decode("utf-8"), object_pairs_hook=unique)
-    validate(event)
+    validate(event, hybrid=hybrid)
     return event

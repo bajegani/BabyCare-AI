@@ -1,5 +1,21 @@
 # Changelog
 
+## Proposed v0.3.0 · GIT-08 · Local owner review
+
+- Added an opt-in Real Vision Gallery beside the existing dashboard views. The default simulator and installed package need no photographs.
+- Restricted the gallery to 16 exact annotated JPEGs with a separate [image-use notice](docs/architecture/image-use.md). Added an exact path, size, hash and JPEG structure check for the working tree and Git objects.
+- Kept 283 source cases and added ten synthetic tests covering gallery separation, HTTP routes, malformed media, paths and identity checks.
+
+## Proposed v0.3.0 · GIT-07 · 24 December 2026
+
+- Recorded the owner's [license decision](docs/decisions/0016-software-license.md) for original software and preserved the exclusion of historical detector code, data and private research assets.
+- Added the full Apache-2.0 text and declared its path in package metadata. Building a wheel now uses setuptools 77.0.3 or later. Running from source still requires only Python 3.11+.
+- Updated the English guide, research limitations and release notes. Runtime code, test IDs, schemas and publication checks are unchanged from the local RC.
+
+## Proposed 0.3.0rc1 · 24 December 2026
+
+Added the offline synthetic tour, a shared eight-class palette, bounded report replay and 15 synthetic tests. The private detector and data remain separate. See [release notes](docs/architecture/release-notes.md).
+
 The entries record development milestones. The Phase 03A commit reference belongs to Dev. Public began separately without that history. Earlier test limitations reflect conditions at the time of each entry.
 
 ## Proposed v0.2.0-simulation · Unreleased

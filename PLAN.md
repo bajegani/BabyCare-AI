@@ -1,6 +1,9 @@
 # Simulation roadmap
 
-## Current scope
+## Competition candidate
+Review [decision 0015](docs/decisions/0015-competition.md) for the synthetic tour and optional local report replay. The owner selected [Apache-2.0 for eligible original software](docs/decisions/0016-software-license.md). Candidate review, distribution and eligibility remain open. No execution of a later phase follows from this roadmap.
+
+## Earlier publication scope
 
 The earlier private checkpoint covers C3-C. This source candidate adds bounded delivery, a two-view dashboard, a fixed synthetic benchmark, paced validation and the [corrective work](docs/decisions/0012-corrective-engineering.md). Review the [preparation decision](docs/decisions/0013-release-candidate.md) before considering any update.
 

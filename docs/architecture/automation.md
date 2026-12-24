@@ -96,4 +96,4 @@ Endurance protocol 2 requires 1,800 one-second ticks including 600 normal ticks.
 
 ## Release candidate inventory
 
-Quick keeps the existing 117 cases. Full and Endurance require all 264 earlier cases plus four package layout and failure tests. The Full identity pin changes only for these additions. The separate [real wheel procedure](installation.md) verifies the build backend and installation outside the checkout.
+Quick keeps the existing 117 cases. Full and Endurance require all 268 publication cases, including four packaging tests, plus ten hybrid and five visualization tests. GIT-08 preserves those 283 cases and adds ten synthetic gallery and policy tests for 293 total. The [gallery decision](../decisions/0017-gallery.md) documents the only image exception. The separate [real wheel procedure](installation.md) verifies the build backend and installation outside the checkout.

@@ -18,9 +18,10 @@ Treat node-a and node-b as two Linux hosts for one project. Read PLAN.md and the
 
 ## Permanent publication policy
 
-- Never upload personal or child images, video, private recordings, datasets, trained weights, checkpoints or credentials. This applies to public and private repositories, Git history, LFS, releases, issues, attachments, CI artifacts and evidence packs. Embedding, encoding or archiving does not remove this prohibition.
+- [Decision 0017](docs/decisions/0017-gallery.md) permits local preparation of exactly the 16 hash-pinned best.pt gallery files. They require separate explicit Git and distribution approvals. Do not expand the list or substitute other files.
+- Except for that exact approved scope, never upload personal or child images, video, private recordings, datasets, trained weights, checkpoints or credentials. This applies to public and private repositories, Git history, LFS, releases, issues, attachments, CI artifacts and evidence packs. Embedding, encoding or archiving does not remove this prohibition.
 - Do not open or copy private media or access authentication tokens. Never publish raw sessions, personal paths, local logs or private device identities. Refer to hosts only as node-a and node-b. Keep scientific run IDs, dates and parent relationships intact.
-- Only consider reviewed source, documentation, safe metadata and synthetic generators. Keep the default-deny .gitignore. Never force-add ignored content. Treat symlinks, unknown binary files and unexpected formats as blockers.
+- In addition to the precise exception above, only consider reviewed source, documentation, safe metadata and synthetic generators. Keep the default-deny .gitignore. Never force-add ignored content. Treat symlinks, unknown binary files and unexpected formats as blockers.
 - Run `python3 -IBS tools/validation/publication_audit.py` from the checkout before preparing a commit and again on the final index and release candidates. Stop on any finding or incomplete audit. Review historical identity separately with the owner. Never rewrite history or change Git identity without explicit authorization.
 - Review every proposed artifact and its provenance manually. A clean scan does not authorize publication. Obtain explicit owner approval for staging, committing, remote creation, pushing, release, visibility changes or any external submission.
 
